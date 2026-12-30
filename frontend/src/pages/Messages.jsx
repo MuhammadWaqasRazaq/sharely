@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import Sidebar from "../components/Sidebar";
+import AppLayout from "../components/AppLayout";
 import api from "../services/api";
 import { uploadImage } from "../services/upload";
 import { getSocket } from "../services/socket";
 import { useAuth } from "../context/AuthContext";
 import { useRealtime } from "../context/RealtimeContext";
 import { sampleUsers } from "../data/sampleData";
+import useMediaQuery from "../hooks/useMediaQuery";
 
 // Messages page ab real-time hai:
 // - Message socket se jata hai, doosre ki screen par foran aata hai
 // - Typing indicator, online green dot, seen tick (✓✓)
 // - Photo bhejna, emoji picker, reaction, apna message delete
 // - Chat search aur naya message ke liye user search
+// - Bari screen par list aur chat sath sath; mobile par aik waqt mein aik
 // Socket band ho to REST API fallback se message phir bhi chala jata hai.
 
 const sampleConversations = [
@@ -29,6 +31,14 @@ const sampleChat = [
 const EMOJIS = ["😀", "😂", "😍", "🥰", "😎", "🤔", "👍", "❤️", "🔥", "🎉", "😢", "🙏"];
 const REACTION_EMOJIS = ["❤️", "😂", "😮", "😢", "👍"];
 
+// Chat page ki choti repeated styles.
+const chatSearch =
+  "mb-3 h-11 w-full rounded-full border border-line bg-surface px-5 outline-none focus:border-brand focus:bg-white dark:border-night-line dark:bg-night-surface dark:text-night-text dark:focus:border-brand dark:focus:bg-night-card";
+const chatRowBase =
+  "flex w-full items-center gap-3 rounded-2xl p-3 text-left hover:bg-surface dark:hover:bg-night-surface";
+const composerInput =
+  "h-12 min-w-0 flex-1 rounded-full border border-line bg-surface px-[19px] text-[14.5px] outline-none focus:border-brand focus:bg-white dark:border-night-line dark:bg-night-surface dark:text-night-text max-md:h-11 max-md:px-3.5";
+
 // Time ko chota sa dikhata hai, masalan 9:41 PM.
 function formatTime(dateValue) {
   if (!dateValue) return "";
@@ -40,6 +50,9 @@ function Messages() {
   const { onlineUsers, setUnreadMessages } = useRealtime();
   const [conversations, setConversations] = useState([]);
   const [activeUser, setActiveUser] = useState(null);
+  // Mobile par pehle sirf chat list dikhti hai, chat par click karne se window khulti hai.
+  const [mobileChatOpen, setMobileChatOpen] = useState(false);
+  const isMobile = useMediaQuery("(max-width: 768px)");
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState("");
   const [search, setSearch] = useState("");
@@ -65,16 +78,19 @@ function Messages() {
         const list =
           response.data.conversations.length > 0 ? response.data.conversations : sampleConversations;
         setConversations(list);
-        if (list[0]) openChat(list[0].user, list);
+        // Bari screen par pehli chat khud khul jati hai, mobile par list hi rehti hai.
+        if (list[0] && !isMobile) openChat(list[0].user, list);
       } catch (error) {
         setConversations(sampleConversations);
-        setActiveUser(sampleConversations[0].user);
-        setMessages(sampleChat);
+        if (!isMobile) {
+          setActiveUser(sampleConversations[0].user);
+          setMessages(sampleChat);
+        }
       }
     }
     loadConversations();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [isMobile]);
 
   // Socket ke live events: naya message, typing, seen, delete, reaction.
   useEffect(() => {
@@ -153,6 +169,7 @@ function Messages() {
   // aur us chat ka unread badge khatam ho jata hai.
   async function openChat(person, currentList) {
     setActiveUser(person);
+    setMobileChatOpen(true);
     setConversations((old) =>
       (currentList || old).map((chat) =>
         String(chat.user._id) === String(person._id) ? { ...chat, unread: 0 } : chat
@@ -313,33 +330,41 @@ function Messages() {
   );
   const activeIsTyping = activeUser && typingUserId === String(activeUser._id);
 
+  // Online green dot har avatar ke kone par.
+  function onlineDot(userId) {
+    if (!isOnline(userId)) return null;
+    return (
+      <span className="absolute bottom-px right-px h-[13px] w-[13px] rounded-full border-[2.5px] border-white bg-[#10b981] dark:border-night-card" />
+    );
+  }
+
   return (
-    <div className="app-layout">
-      <Sidebar />
-      <main className="messages-layout">
-        <div className="chat-list">
-          <h2 className="page-title">Messages</h2>
+    <AppLayout>
+      <main className="grid min-w-0 flex-1 grid-cols-[340px_1fr] max-lg:grid-cols-[290px_1fr] max-md:block">
+        {/* Left: chat list (mobile par jab chat khuli ho to chhup jati hai) */}
+        <div className={`border-r border-line p-7 max-md:border-r-0 max-md:p-5 ${mobileChatOpen ? "max-md:hidden" : ""}`}>
+          <h2 className="mb-3 text-[28px] font-bold max-md:text-[23px]">Messages</h2>
           <input
-            className="search-input chat-search"
+            className={chatSearch}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search chats"
           />
           <input
-            className="search-input chat-search"
+            className={chatSearch}
             value={newChatSearch}
             onChange={(event) => handleNewChatSearch(event.target.value)}
             placeholder="New message: user search karo"
           />
           {searchResults.map((person) => (
-            <button key={person._id} className="chat-row" onClick={() => startChat(person)}>
-              <span className="avatar-wrap">
-                <img src={person.profilePic || "/images/image_1.jpg"} alt={person.username} />
-                {isOnline(person._id) && <span className="online-dot" />}
+            <button key={person._id} className={chatRowBase} onClick={() => startChat(person)}>
+              <span className="relative inline-flex flex-none">
+                <img src={person.profilePic || "/images/image_1.jpg"} alt={person.username} className="h-12 w-12 rounded-full object-cover" />
+                {onlineDot(person._id)}
               </span>
-              <div className="chat-row-text">
-                <div className="people-username">{person.username}</div>
-                <div className="people-subtitle">{person.fullName}</div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[14.5px] font-extrabold">{person.username}</div>
+                <div className="truncate text-[12.5px] text-[#9ca3af]">{person.fullName}</div>
               </div>
             </button>
           ))}
@@ -347,39 +372,64 @@ function Messages() {
           {visibleConversations.map((conversation) => (
             <button
               key={conversation.user._id}
-              className={
-                activeUser?._id === conversation.user._id ? "chat-row active" : "chat-row"
-              }
+              className={`${chatRowBase} ${
+                activeUser?._id === conversation.user._id ? "bg-surface dark:bg-night-surface" : ""
+              }`}
               onClick={() => openChat(conversation.user)}
             >
-              <span className="avatar-wrap">
-                <img src={conversation.user.profilePic || "/images/image_1.jpg"} alt={conversation.user.username} />
-                {isOnline(conversation.user._id) && <span className="online-dot" />}
+              <span className="relative inline-flex flex-none">
+                <img
+                  src={conversation.user.profilePic || "/images/image_1.jpg"}
+                  alt={conversation.user.username}
+                  className="h-12 w-12 rounded-full object-cover"
+                />
+                {onlineDot(conversation.user._id)}
               </span>
-              <div className="chat-row-text">
-                <div className="people-username">{conversation.user.username}</div>
-                <div className="people-subtitle">
+              <div className="min-w-0 flex-1">
+                <div className="text-[14.5px] font-extrabold">{conversation.user.username}</div>
+                <div className="truncate text-[12.5px] text-[#9ca3af]">
                   {typingUserId === String(conversation.user._id)
                     ? "typing..."
                     : conversation.lastMessage}
                 </div>
               </div>
-              {conversation.unread > 0 && <span className="nav-badge">{conversation.unread}</span>}
+              {conversation.unread > 0 && (
+                <span className="ml-auto flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-brand px-1.5 text-xs font-extrabold text-white">
+                  {conversation.unread}
+                </span>
+              )}
             </button>
           ))}
         </div>
 
-        <div className="chat-window">
+        {/* Right: khuli chat (mobile par chhupi rehti hai jab tak chat na khule) */}
+        <div
+          className={`flex min-h-screen min-w-0 flex-1 flex-col max-md:h-[calc(100dvh-118px)] max-md:min-h-0 ${
+            mobileChatOpen ? "" : "max-md:hidden"
+          }`}
+        >
           {activeUser && (
             <>
-              <div className="chat-header">
-                <span className="avatar-wrap">
-                  <img src={activeUser.profilePic || "/images/image_1.jpg"} alt={activeUser.username} />
-                  {isOnline(activeUser._id) && <span className="online-dot" />}
+              <div className="flex items-center gap-3 border-b border-line px-6 py-[18px] max-md:px-3.5 max-md:py-3">
+                <button
+                  type="button"
+                  className="hidden h-[38px] w-[38px] flex-none items-center justify-center rounded-full border border-line bg-surface text-[19px] font-extrabold text-ink dark:border-night-line dark:bg-night-surface dark:text-night-text max-md:inline-flex"
+                  onClick={() => setMobileChatOpen(false)}
+                  aria-label="Chat list par wapis jao"
+                >
+                  ←
+                </button>
+                <span className="relative inline-flex flex-none">
+                  <img
+                    src={activeUser.profilePic || "/images/image_1.jpg"}
+                    alt={activeUser.username}
+                    className="h-11 w-11 rounded-full object-cover"
+                  />
+                  {onlineDot(activeUser._id)}
                 </span>
-                <div>
-                  <div className="people-username">{activeUser.username}</div>
-                  <div className="people-subtitle">
+                <div className="min-w-0">
+                  <div className="truncate text-[14.5px] font-extrabold">{activeUser.username}</div>
+                  <div className="text-[12.5px] text-[#9ca3af]">
                     {activeIsTyping
                       ? "typing..."
                       : isOnline(activeUser._id)
@@ -389,27 +439,46 @@ function Messages() {
                 </div>
               </div>
 
-              <div className="chat-messages">
+              <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto p-6 max-md:p-3.5">
                 {messages.map((message) => (
-                  <div key={message._id} className={message.mine ? "bubble-wrap mine" : "bubble-wrap"}>
-                    <div className={message.mine ? "bubble mine" : "bubble"}>
+                  <div
+                    key={message._id}
+                    className={`group flex max-w-[68%] flex-col max-md:max-w-[84%] max-[520px]:max-w-[90%] ${
+                      message.mine ? "items-end self-end" : "items-start self-start"
+                    }`}
+                  >
+                    <div
+                      className={`max-w-full rounded-[20px] px-[17px] py-3 text-[14.5px] leading-[1.5] max-md:text-sm ${
+                        message.mine
+                          ? "rounded-br-[6px] bg-gradient-to-r from-brand to-coral text-white"
+                          : "rounded-bl-[6px] bg-lavender text-ink dark:bg-night-lavender dark:text-night-text"
+                      }`}
+                    >
                       {message.isDeleted ? (
                         <i>This message was deleted</i>
                       ) : (
                         <>
                           {message.storyImage && (
-                            <img className="bubble-story-photo" src={message.storyImage} alt="Story" />
+                            <img
+                              className="mb-1.5 block w-[110px] max-w-full rounded-[14px] opacity-95"
+                              src={message.storyImage}
+                              alt="Story"
+                            />
                           )}
                           {message.image && (
-                            <img className="bubble-photo" src={message.image} alt="Photo" />
+                            <img
+                              className="mb-1.5 block w-[240px] max-w-full rounded-[14px] max-md:w-[200px]"
+                              src={message.image}
+                              alt="Photo"
+                            />
                           )}
                           {message.text}
                         </>
                       )}
-                      <span className="bubble-meta">
+                      <span className="mt-[5px] block text-right text-[11px] opacity-75">
                         {formatTime(message.createdAt)}
                         {message.mine && !message.isDeleted && (
-                          <span className={message.isRead ? "seen-tick seen" : "seen-tick"}>
+                          <span className={message.isRead ? "font-black text-[#7dd3fc] opacity-100" : ""}>
                             {message.isRead ? " ✓✓" : " ✓"}
                           </span>
                         )}
@@ -417,25 +486,36 @@ function Messages() {
                     </div>
 
                     {message.reactions?.length > 0 && (
-                      <div className="bubble-reactions">
+                      <div className="-mt-2 rounded-full border border-line bg-white px-[9px] py-0.5 text-[13px] dark:border-night-line dark:bg-night-card">
                         {message.reactions.map((reaction, index) => (
                           <span key={index}>{reaction.emoji}</span>
                         ))}
                       </div>
                     )}
 
+                    {/* Hover par (mobile par hamesha) React/Delete buttons */}
                     {!message.isDeleted && (
-                      <div className="bubble-actions">
-                        <button onClick={() => setReactingTo(reactingTo === message._id ? null : message._id)}>
+                      <div className="mt-1 flex gap-2.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100 max-md:opacity-100">
+                        <button
+                          className="bg-transparent p-0 text-xs font-bold text-[#9ca3af]"
+                          onClick={() => setReactingTo(reactingTo === message._id ? null : message._id)}
+                        >
                           React
                         </button>
-                        {message.mine && <button onClick={() => handleDelete(message)}>Delete</button>}
+                        {message.mine && (
+                          <button
+                            className="bg-transparent p-0 text-xs font-bold text-[#9ca3af]"
+                            onClick={() => handleDelete(message)}
+                          >
+                            Delete
+                          </button>
+                        )}
                       </div>
                     )}
                     {reactingTo === message._id && (
-                      <div className="reaction-picker">
+                      <div className="mt-1.5 flex gap-1.5 rounded-full border border-line bg-white px-3 py-[7px] shadow-[0_10px_30px_rgba(124,58,237,0.14)] dark:border-night-line dark:bg-night-card">
                         {REACTION_EMOJIS.map((emoji) => (
-                          <button key={emoji} onClick={() => handleReact(message, emoji)}>
+                          <button key={emoji} className="bg-transparent text-xl" onClick={() => handleReact(message, emoji)}>
                             {emoji}
                           </button>
                         ))}
@@ -443,16 +523,21 @@ function Messages() {
                     )}
                   </div>
                 ))}
-                {activeIsTyping && <div className="bubble typing-bubble">typing...</div>}
+                {activeIsTyping && (
+                  <div className="self-start rounded-[20px] rounded-bl-[6px] bg-lavender px-[17px] py-3 text-sm italic text-muted dark:bg-night-lavender dark:text-night-muted">
+                    typing...
+                  </div>
+                )}
                 <div ref={messagesEndRef} />
               </div>
 
               {showEmoji && (
-                <div className="emoji-picker">
+                <div className="mx-6 mb-1 flex flex-wrap gap-1.5 self-start rounded-[18px] border border-line bg-white px-3 py-[7px] shadow-[0_10px_30px_rgba(124,58,237,0.14)] max-md:mx-3 dark:border-night-line dark:bg-night-card">
                   {EMOJIS.map((emoji) => (
                     <button
                       key={emoji}
                       type="button"
+                      className="bg-transparent text-xl"
                       onClick={() => setText(text + emoji)}
                     >
                       {emoji}
@@ -461,10 +546,13 @@ function Messages() {
                 </div>
               )}
 
-              <form className="chat-composer" onSubmit={handleSend}>
+              <form
+                className="flex items-center gap-3 border-t border-line px-6 py-[18px] max-md:gap-2 max-md:px-3 max-md:py-2.5"
+                onSubmit={handleSend}
+              >
                 <button
                   type="button"
-                  className="composer-icon"
+                  className="bg-transparent p-0.5 text-[22px] max-[520px]:text-xl"
                   onClick={() => setShowEmoji(!showEmoji)}
                   aria-label="Emoji"
                 >
@@ -472,7 +560,7 @@ function Messages() {
                 </button>
                 <button
                   type="button"
-                  className="composer-icon"
+                  className="bg-transparent p-0.5 text-[22px] max-[520px]:text-xl"
                   onClick={() => photoInputRef.current?.click()}
                   aria-label="Photo bhejo"
                 >
@@ -486,17 +574,23 @@ function Messages() {
                   onChange={handlePhoto}
                 />
                 <input
+                  className={composerInput}
                   value={text}
                   onChange={(event) => handleTyping(event.target.value)}
                   placeholder="Message..."
                 />
-                <button type="submit">Send</button>
+                <button
+                  type="submit"
+                  className="h-12 rounded-full bg-gradient-to-r from-brand to-coral px-[26px] font-extrabold text-white max-md:h-11 max-md:px-4 max-[520px]:px-3.5"
+                >
+                  Send
+                </button>
               </form>
             </>
           )}
         </div>
       </main>
-    </div>
+    </AppLayout>
   );
 }
 

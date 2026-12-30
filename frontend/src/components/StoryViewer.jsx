@@ -112,17 +112,26 @@ function StoryViewer({ groups, startGroupIndex, onClose, onSeen }) {
 
   if (!group || !story) return null;
 
+  // Choti screens par viewer poori screen le leta hai.
+  const pillButton = "rounded-full bg-black/35 px-3 py-1.5 font-extrabold text-white";
+
   return (
-    <div className="story-viewer-backdrop" onClick={onClose}>
-      <div className="story-viewer" onClick={(event) => event.stopPropagation()}>
-        <img className="story-viewer-photo" src={story.image} alt={story.caption || "Story"} />
+    <div
+      className="fixed inset-0 z-[150] flex items-center justify-center bg-[rgba(12,6,28,0.92)] p-2"
+      onClick={onClose}
+    >
+      <div
+        className="relative h-[min(760px,94vh)] w-[min(430px,94vw)] overflow-hidden rounded-3xl bg-black max-md:h-[min(760px,100dvh)] max-md:w-[min(430px,100vw)] max-md:rounded-2xl [@media(max-height:520px)]:h-[100dvh] [@media(max-height:520px)]:w-auto [@media(max-height:520px)]:rounded-[10px]"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <img className="h-full w-full object-cover" src={story.image} alt={story.caption || "Story"} />
 
         {/* Upar wali progress bars, har story ke liye aik */}
-        <div className="story-progress-row">
+        <div className="absolute left-3.5 right-3.5 top-3.5 z-[3] flex gap-1.5">
           {group.stories.map((item, index) => (
-            <div className="story-progress-track" key={item._id}>
+            <div key={item._id} className="h-[3.5px] flex-1 overflow-hidden rounded-full bg-white/35">
               <div
-                className="story-progress-fill"
+                className="h-full rounded-full bg-white"
                 style={{
                   width:
                     index < storyIndex ? "100%" : index === storyIndex ? progress * 100 + "%" : "0%",
@@ -132,44 +141,68 @@ function StoryViewer({ groups, startGroupIndex, onClose, onSeen }) {
           ))}
         </div>
 
-        <div className="story-viewer-head">
-          <img src={group.user.profilePic || "/images/image_1.jpg"} alt={group.user.username} />
-          <b>{group.user.username}</b>
-          <span>{story.caption}</span>
-          {isMine && (
-            <button className="story-delete" onClick={handleDelete}>Delete</button>
-          )}
-          <button className="story-close" onClick={onClose}>×</button>
+        <div className="absolute left-4 right-4 top-[30px] z-[3] flex items-center gap-2.5 text-white [text-shadow:0_1px_8px_rgba(0,0,0,0.6)] max-[520px]:gap-[7px]">
+          <img
+            src={group.user.profilePic || "/images/image_1.jpg"}
+            alt={group.user.username}
+            className="h-[38px] w-[38px] rounded-full border-2 border-white object-cover"
+          />
+          <b className="truncate">{group.user.username}</b>
+          <span className="truncate text-[13px] opacity-90">{story.caption}</span>
+          <div className="ml-auto flex flex-none items-center gap-2">
+            {isMine && (
+              <button className={`${pillButton} text-[12.5px]`} onClick={handleDelete}>
+                Delete
+              </button>
+            )}
+            <button className={`${pillButton} text-[15px]`} onClick={onClose}>
+              ✕
+            </button>
+          </div>
         </div>
 
         {/* Side walay khaali hisay par click = peeche / aagay */}
-        <button className="story-nav left" onClick={prevStory} aria-label="Pichli story" />
-        <button className="story-nav right" onClick={nextStory} aria-label="Agli story" />
+        <button className="absolute inset-y-0 left-0 z-[2] w-[32%]" onClick={prevStory} aria-label="Pichli story" />
+        <button className="absolute inset-y-0 right-0 z-[2] w-[32%]" onClick={nextStory} aria-label="Agli story" />
 
         {isMine ? (
-          <div className="story-viewer-foot">
-            <span className="story-seen-note">
+          <div className="absolute bottom-[18px] left-4 right-4 z-[3] flex items-center gap-2.5">
+            <span className="font-bold text-white [text-shadow:0_1px_8px_rgba(0,0,0,0.6)]">
               {story.viewers?.length || 0} logon ne dekhi · {story.likes?.length || 0} likes
             </span>
           </div>
         ) : (
-          <form className="story-viewer-foot" onSubmit={handleReply}>
+          <form
+            className="absolute bottom-[18px] left-4 right-4 z-[3] flex items-center gap-2.5 max-md:gap-2"
+            onSubmit={handleReply}
+          >
             <input
               value={replyText}
               onChange={(event) => setReplyText(event.target.value)}
               placeholder={"Reply to " + group.user.username + "..."}
+              className="h-[46px] min-w-0 flex-1 rounded-full border-[1.5px] border-white/75 bg-black/25 px-[18px] text-white outline-none placeholder:text-white/85"
             />
             <button
               type="button"
-              className={likedIds[story._id] ? "story-like liked" : "story-like"}
+              className={`text-3xl leading-none ${likedIds[story._id] ? "text-coral" : "text-white"}`}
               onClick={handleLike}
+              aria-label="Story like"
             >
               ♥
             </button>
-            <button type="submit" className="story-send">Send</button>
+            <button
+              type="submit"
+              className="rounded-full bg-gradient-to-r from-brand to-coral px-5 py-3 font-extrabold text-white max-[520px]:px-3.5 max-[520px]:py-2.5"
+            >
+              Send
+            </button>
           </form>
         )}
-        {sentNote && <div className="story-sent-note">{sentNote}</div>}
+        {sentNote && (
+          <div className="absolute bottom-[84px] left-1/2 z-[3] -translate-x-1/2 rounded-full bg-black/55 px-4 py-2 text-[13px] font-bold text-white">
+            {sentNote}
+          </div>
+        )}
       </div>
     </div>
   );

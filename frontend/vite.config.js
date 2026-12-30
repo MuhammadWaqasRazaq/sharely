@@ -1,10 +1,12 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 
-// Vite ki setting: React chalana, aur /api wali requests backend (port 5000) ko bhejna.
-// Is proxy ki wajah se frontend mein lamba backend URL likhne ki zaroorat nahi parti.
+// Vite ki setting: React + Tailwind chalana, aur /api wali requests backend
+// (port 5000) ko bhejna. Is proxy ki wajah se frontend mein lamba backend URL
+// likhne ki zaroorat nahi parti.
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   server: {
     port: 5173,
     proxy: {

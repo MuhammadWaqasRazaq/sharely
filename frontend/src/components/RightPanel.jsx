@@ -6,22 +6,18 @@ import { sampleUsers } from "../data/sampleData";
 
 // RightPanel home ke right side wala hissa hai:
 // apni profile aur Suggested users Follow button ke saath.
+// 1200px se choti screen par yeh panel chhup jata hai (jagah feed ko milti hai).
 function RightPanel() {
   const { user } = useAuth();
   const [suggested, setSuggested] = useState([]);
   const [followingIds, setFollowingIds] = useState([]);
 
   // Page khulne par backend se suggested users mangta hai.
-  // Backend khaali ho to sample users dikha deta hai taake UI bhara lage.
   useEffect(() => {
     async function loadSuggested() {
       try {
         const response = await api.get("/users/suggested");
-        if (response.data.users.length > 0) {
-          setSuggested(response.data.users);
-        } else {
-          setSuggested(sampleUsers.slice(1));
-        }
+        setSuggested(response.data.users.length > 0 ? response.data.users : sampleUsers.slice(1));
       } catch (error) {
         setSuggested(sampleUsers.slice(1));
       }
@@ -29,7 +25,7 @@ function RightPanel() {
     loadSuggested();
   }, []);
 
-  // Follow/Unfollow button: UI foran badalta hai, backend ko bhi bata deta hai.
+  // Follow/Unfollow: UI foran badalta hai, backend ko bhi bata deta hai.
   async function toggleFollow(person) {
     const isFollowing = followingIds.includes(person._id);
     setFollowingIds(
@@ -45,42 +41,47 @@ function RightPanel() {
   }
 
   return (
-    <aside className="right-panel">
-      <div className="right-user">
-        <img src={user?.profilePic || "/images/image_1.jpg"} alt={user?.fullName} />
+    <aside className="hidden w-[320px] flex-none border-l border-line px-6 py-8 min-[1201px]:block dark:border-night-line">
+      <div className="flex items-center gap-3">
+        <img src={user?.profilePic || "/images/image_1.jpg"} alt={user?.fullName} className="h-[46px] w-[46px] rounded-full object-cover" />
         <div>
-          <div style={{ fontWeight: 800, fontSize: 14 }}>{user?.fullName}</div>
-          <div style={{ color: "#6b7280", fontSize: 13 }}>@{user?.username}</div>
+          <div className="text-sm font-extrabold">{user?.fullName}</div>
+          <div className="text-[13px] text-muted dark:text-night-muted">@{user?.username}</div>
         </div>
-        <a className="switch" href="#">Switch</a>
+        <a href="#" className="ml-auto text-[13px]">Switch</a>
       </div>
 
-      <div className="suggested-head">
-        <b>Suggested for you</b>
-        <span>See All</span>
+      <div className="mb-4 mt-[30px] flex items-center justify-between">
+        <b className="text-[15px]">Suggested for you</b>
+        <span className="text-[13px] font-bold text-[#9ca3af]">See All</span>
       </div>
 
-      {suggested.map((person) => (
-        <div className="suggested-row" key={person._id}>
-          <img src={person.profilePic || "/images/image_1.jpg"} alt={person.username} />
-          <div>
-            <div className="username">
-              <Link to={"/profile/" + person.username} className="username-link">
+      {suggested.map((person) => {
+        const isFollowing = followingIds.includes(person._id);
+        return (
+          <div key={person._id} className="mb-4 flex items-center gap-3">
+            <img src={person.profilePic || "/images/image_1.jpg"} alt={person.username} className="h-[42px] w-[42px] rounded-full object-cover" />
+            <div>
+              <Link to={"/profile/" + person.username} className="text-sm font-extrabold text-ink dark:text-night-text">
                 {person.username}
               </Link>
+              <div className="text-[12.5px] text-[#9ca3af]">Suggested for you</div>
             </div>
-            <div className="subtitle">Suggested for you</div>
+            <button
+              onClick={() => toggleFollow(person)}
+              className={`ml-auto rounded-full px-4 py-2 text-[13px] font-extrabold transition ${
+                isFollowing
+                  ? "bg-lavender text-[#374151] dark:bg-night-lavender dark:text-night-text"
+                  : "bg-brand text-white"
+              }`}
+            >
+              {isFollowing ? "Following" : "Follow"}
+            </button>
           </div>
-          <button
-            className={followingIds.includes(person._id) ? "follow-button following" : "follow-button"}
-            onClick={() => toggleFollow(person)}
-          >
-            {followingIds.includes(person._id) ? "Following" : "Follow"}
-          </button>
-        </div>
-      ))}
+        );
+      })}
 
-      <p className="right-footer">
+      <p className="mt-[34px] text-xs leading-[1.9] text-[#c4b5d9]">
         About · Help · Privacy · Terms · Locations · Language
         <br />© 2026 Sharely
       </p>

@@ -93,6 +93,11 @@ Reels bhi Post hi hain, sirf `type: "reel"` hota hai.
 
 ## API list
 
+Swagger UI (interactive docs): backend chalu karke `http://localhost:5000/api-docs` kholein.
+Raw OpenAPI JSON: `http://localhost:5000/api-docs.json`.
+Swagger UI mein pehle `POST /api/auth/login` try karein, login cookie khud set ho jati hai,
+phir protected routes seedha "Try it out" se test ho jate hain.
+
 ```text
 Auth
   POST   /api/auth/register

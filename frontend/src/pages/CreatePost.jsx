@@ -1,12 +1,14 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import Sidebar from "../components/Sidebar";
+import AppLayout from "../components/AppLayout";
 import api from "../services/api";
 import { uploadImageWithId, uploadVideo } from "../services/upload";
+import { btnChip, btnGradient, chipActive, errorBox, fieldClass, pageColumn } from "../ui";
 
 // Create page: Post/Story ke liye photo, Reel ke liye asal video.
 // File pehle upload hoti hai (Cloudinary ya local, backend ka faisla),
 // URL aur publicId milta hai, phir wahi post/reel/story mein save hota hai.
+// Bari screen par preview left aur form right; mobile par upar-neeche.
 const demoImages = [
   "/images/image_3.jpg",
   "/images/image_4.jpg",
@@ -32,6 +34,9 @@ function CreatePost() {
   const fileInputRef = useRef(null);
   const videoInputRef = useRef(null);
   const navigate = useNavigate();
+
+  const labelClass = "mb-[7px] mt-3.5 block text-[13px] font-bold";
+  const mutedText = "text-sm text-muted dark:text-night-muted";
 
   // Apni photo chunna: upload karke preview mein dikha do.
   async function handlePhotoPick(event) {
@@ -120,16 +125,21 @@ function CreatePost() {
   }
 
   return (
-    <div className="app-layout">
-      <Sidebar />
-      <main className="page-column">
-        <h2 className="page-title">Create new {type}</h2>
+    <AppLayout>
+      <main className={pageColumn}>
+        <h2 className="mb-2 text-[28px] font-bold max-md:text-[23px] max-[520px]:text-[21px]">
+          Create new {type}
+        </h2>
 
-        <form className="card create-card" onSubmit={handleShare}>
-          <div className="create-preview">
+        <form
+          className="mt-2 grid grid-cols-2 gap-[26px] rounded-3xl border border-line bg-white p-6 shadow-card dark:border-night-line dark:bg-night-card max-md:grid-cols-1 max-md:gap-5 max-[520px]:p-3.5"
+          onSubmit={handleShare}
+        >
+          {/* Left: preview + upload buttons + demo photos */}
+          <div>
             {type === "reel" && videoUrl ? (
               <video
-                className="create-video-preview"
+                className="block aspect-[9/16] max-h-[520px] w-full rounded-[18px] bg-black object-cover"
                 src={videoUrl}
                 poster={imageUrl}
                 controls
@@ -138,14 +148,18 @@ function CreatePost() {
                 onLoadedMetadata={(event) => setVideoDuration(event.target.duration || 0)}
               />
             ) : (
-              <img src={imageUrl} alt="Preview" />
+              <img
+                src={imageUrl}
+                alt="Preview"
+                className="aspect-square w-full rounded-[18px] object-cover max-md:aspect-[4/3] max-md:max-h-[420px]"
+              />
             )}
 
             {type === "reel" ? (
               <>
                 <button
                   type="button"
-                  className="pill-button gradient upload-photo-button"
+                  className={`${btnGradient} mt-3.5 h-[46px] w-full`}
                   onClick={() => videoInputRef.current?.click()}
                   disabled={uploading}
                 >
@@ -156,8 +170,11 @@ function CreatePost() {
                       : "Reel ki video upload karo (mp4/webm/mov, 50 MB)"}
                 </button>
                 {uploading && (
-                  <div className="upload-progress">
-                    <div style={{ width: uploadPercent + "%" }} />
+                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#f0ebfa] dark:bg-night-surface">
+                    <div
+                      className="h-full bg-gradient-to-r from-brand to-coral transition-[width] duration-200"
+                      style={{ width: uploadPercent + "%" }}
+                    />
                   </div>
                 )}
                 <input
@@ -167,7 +184,7 @@ function CreatePost() {
                   hidden
                   onChange={handleVideoPick}
                 />
-                <p className="muted-text">
+                <p className={`mt-2 ${mutedText}`}>
                   Neeche wali photo reel ka thumbnail hai, demo mein se chuno ya apni lagao.
                 </p>
               </>
@@ -175,7 +192,7 @@ function CreatePost() {
 
             <button
               type="button"
-              className="pill-button gradient upload-photo-button"
+              className={`${btnGradient} mt-3.5 h-[46px] w-full`}
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading}
             >
@@ -192,29 +209,33 @@ function CreatePost() {
               hidden
               onChange={handlePhotoPick}
             />
-            <div className="demo-image-row">
+
+            <div className="mt-3 flex flex-wrap gap-[9px]">
               {demoImages.map((image) => (
                 <img
                   key={image}
                   src={image}
                   alt="Demo"
-                  className={image === imageUrl ? "demo-thumb selected" : "demo-thumb"}
+                  className={`h-[58px] w-[58px] cursor-pointer rounded-xl border-[3px] object-cover ${
+                    image === imageUrl ? "border-brand" : "border-transparent"
+                  }`}
                   onClick={() => setImageUrl(image)}
                 />
               ))}
             </div>
           </div>
 
-          <div className="create-form">
-            {error && <p className="error-box">{error}</p>}
+          {/* Right: type, caption, location aur share button */}
+          <div className="flex flex-col">
+            {error && <p className={errorBox}>{error}</p>}
 
-            <label>Type</label>
-            <div className="chip-row">
+            <label className={labelClass}>Type</label>
+            <div className="flex flex-wrap gap-2.5">
               {["post", "reel", "story"].map((option) => (
                 <button
                   key={option}
                   type="button"
-                  className={type === option ? "chip active" : "chip"}
+                  className={`${btnChip} ${type === option ? chipActive : ""}`}
                   onClick={() => setType(option)}
                 >
                   {option === "post" ? "Post" : option === "reel" ? "Reel" : "Story"}
@@ -222,12 +243,17 @@ function CreatePost() {
               ))}
             </div>
 
-            <label>{type === "reel" ? "Thumbnail URL" : "Image URL"}</label>
-            <input value={imageUrl} onChange={(event) => setImageUrl(event.target.value)} />
+            <label className={labelClass}>{type === "reel" ? "Thumbnail URL" : "Image URL"}</label>
+            <input
+              className={`${fieldClass} py-3`}
+              value={imageUrl}
+              onChange={(event) => setImageUrl(event.target.value)}
+            />
             {type === "reel" && (
               <>
-                <label>Video URL</label>
+                <label className={labelClass}>Video URL</label>
                 <input
+                  className={`${fieldClass} py-3`}
                   value={videoUrl.startsWith("blob:") ? "" : videoUrl}
                   onChange={(event) => setVideoUrl(event.target.value)}
                   placeholder="Video upload karo ya MP4 ka link likho"
@@ -235,8 +261,9 @@ function CreatePost() {
               </>
             )}
 
-            <label>Caption</label>
+            <label className={labelClass}>Caption</label>
             <textarea
+              className={`${fieldClass} py-3`}
               value={caption}
               onChange={(event) => setCaption(event.target.value)}
               placeholder="Write a caption..."
@@ -245,8 +272,9 @@ function CreatePost() {
 
             {type !== "story" && (
               <>
-                <label>Location</label>
+                <label className={labelClass}>Location</label>
                 <input
+                  className={`${fieldClass} py-3`}
                   value={location}
                   onChange={(event) => setLocation(event.target.value)}
                   placeholder="Add location"
@@ -254,13 +282,13 @@ function CreatePost() {
               </>
             )}
 
-            <button type="submit" className="gradient-button" disabled={sharing || uploading}>
+            <button type="submit" className={`${btnGradient} mt-[22px]`} disabled={sharing || uploading}>
               {sharing ? "Sharing..." : type === "story" ? "Story lagao" : "Share"}
             </button>
           </div>
         </form>
       </main>
-    </div>
+    </AppLayout>
   );
 }
 

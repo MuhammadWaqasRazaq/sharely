@@ -79,19 +79,25 @@ function StoriesBar() {
     );
   }
 
+  // Ring ka daira: unseen ho to gradient, warna gray.
+  const ringClass = (hasUnseen) =>
+    `relative h-[66px] w-[66px] rounded-full p-[3px] max-md:h-[58px] max-md:w-[58px] ${
+      hasUnseen ? "bg-gradient-to-br from-brand to-coral" : "bg-[#e5e7eb]"
+    }`;
+
   return (
     <>
-      <div className="card stories-card">
+      <div className="no-scrollbar flex gap-5 overflow-x-auto rounded-3xl border border-line bg-white p-5 shadow-card dark:border-night-line dark:bg-night-card max-md:gap-3.5 max-md:p-3.5">
         {/* Mera ring: story hai to click par khulegi, + dabao to nayi lagegi */}
-        <div className="story">
+        <div className="flex-none text-center">
           <div
-            className={myGroup ? "story-ring" : "story-ring gray"}
+            className={ringClass(Boolean(myGroup))}
             onClick={() => myGroup && setViewerIndex(0)}
             style={{ cursor: myGroup ? "pointer" : "default" }}
           >
-            <img src={me?.profilePic || "/images/image_1.jpg"} alt="Your story" />
+            <img src={me?.profilePic || "/images/image_1.jpg"} alt="Your story" className="h-full w-full rounded-full border-[3px] border-white object-cover" />
             <span
-              className="story-plus"
+              className="absolute bottom-0 right-0 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-brand text-sm font-extrabold text-white"
               onClick={(event) => {
                 event.stopPropagation();
                 fileInputRef.current?.click();
@@ -100,26 +106,26 @@ function StoriesBar() {
               +
             </span>
           </div>
-          <p>{uploading ? "Lag rahi hai..." : "Your story"}</p>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            hidden
-            onChange={handleAddStory}
-          />
+          <p className="mt-[7px] text-xs text-[#4b5563] dark:text-night-muted">
+            {uploading ? "Lag rahi hai..." : "Your story"}
+          </p>
+          <input ref={fileInputRef} type="file" accept="image/*" hidden onChange={handleAddStory} />
         </div>
 
         {otherGroups.map((group, index) => (
-          <div className="story" key={group.user._id}>
+          <div className="flex-none text-center" key={group.user._id}>
             <div
-              className={group.hasUnseen ? "story-ring" : "story-ring gray"}
+              className={ringClass(group.hasUnseen)}
               onClick={() => setViewerIndex(myGroup ? index + 1 : index)}
               style={{ cursor: "pointer" }}
             >
-              <img src={group.user.profilePic || "/images/image_1.jpg"} alt={group.user.username} />
+              <img
+                src={group.user.profilePic || "/images/image_1.jpg"}
+                alt={group.user.username}
+                className="h-full w-full rounded-full border-[3px] border-white object-cover"
+              />
             </div>
-            <p>{group.user.username}</p>
+            <p className="mt-[7px] text-xs text-[#4b5563] dark:text-night-muted">{group.user.username}</p>
           </div>
         ))}
       </div>

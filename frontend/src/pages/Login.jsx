@@ -1,8 +1,16 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import AuthLayout, {
+  authFormClass,
+  authTitleClass,
+  authSubtitleClass,
+  authLabelClass,
+  authInputClass,
+} from "../components/AuthLayout";
+import { btnGradient, errorBox } from "../ui";
 
-// Login page: Stitch design jaisa split layout, left gradient branding, right form.
+// Login page: split layout (AuthLayout), right side form.
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -12,7 +20,7 @@ function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  // Form submit honay par yeh function chalta hai aur backend ko login ki request bhejta hai.
+  // Form submit: backend ko login request, phir home page.
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
@@ -29,67 +37,57 @@ function Login() {
   }
 
   return (
-    <div className="auth-page">
-      <div className="auth-left">
-        <div className="logo-row">
-          <div className="logo-tile">S</div>
-          <span className="logo-text">Sharely</span>
+    <AuthLayout description="Capture everyday stories, discover visual creators, and stay close to the people who inspire you.">
+      <form className={authFormClass} onSubmit={handleSubmit}>
+        <h2 className={authTitleClass}>Welcome back</h2>
+        <p className={authSubtitleClass}>Log in to continue sharing with your community.</p>
+
+        {error && <p className={errorBox}>{error}</p>}
+
+        <label className={authLabelClass}>Email or username</label>
+        <input
+          type="email"
+          placeholder="maya@sharely.app"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          required
+          className={authInputClass}
+        />
+
+        <label className={authLabelClass}>Password</label>
+        <input
+          type="password"
+          placeholder="Enter your password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          required
+          className={authInputClass}
+        />
+
+        <Link className="mt-2.5 self-end text-[13px]" to="/forgot-password">
+          Forgot password?
+        </Link>
+
+        <button type="submit" className={`${btnGradient} mt-[22px]`} disabled={submitting}>
+          {submitting ? "Logging in..." : "Log in"}
+        </button>
+
+        <div className="my-6 flex items-center gap-3.5 text-[13px] text-[#9ca3af] before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line dark:before:bg-night-line dark:after:bg-night-line">
+          OR
         </div>
-        <div className="auth-left-main">
-          <h1>Share your moments</h1>
-          <p>
-            Capture everyday stories, discover visual creators, and stay close
-            to the people who inspire you.
-          </p>
-          <div className="auth-preview-card">
-            <img src="/images/image_3.jpg" alt="Kyoto evening lanterns" />
-          </div>
-        </div>
-      </div>
 
-      <div className="auth-right">
-        <form className="auth-form" onSubmit={handleSubmit}>
-          <h2>Welcome back</h2>
-          <p className="auth-subtitle">Log in to continue sharing with your community.</p>
+        <button
+          type="button"
+          className="flex h-12 items-center justify-center gap-2.5 rounded-full border border-line bg-white text-[15px] font-bold text-ink dark:border-night-line dark:bg-night-card dark:text-night-text"
+        >
+          <span className="font-display text-lg font-extrabold text-[#4285f4]">G</span> Continue with Google
+        </button>
 
-          {error && <p className="error-box">{error}</p>}
-
-          <label>Email or username</label>
-          <input
-            type="email"
-            placeholder="maya@sharely.app"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            required
-          />
-
-          <label>Password</label>
-          <input
-            type="password"
-            placeholder="Enter your password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            required
-          />
-
-          <Link className="forgot-link" to="/forgot-password">Forgot password?</Link>
-
-          <button type="submit" className="gradient-button" disabled={submitting}>
-            {submitting ? "Logging in..." : "Log in"}
-          </button>
-
-          <div className="or-divider">OR</div>
-
-          <button type="button" className="google-button">
-            <span className="google-g">G</span> Continue with Google
-          </button>
-
-          <p className="auth-switch">
-            Don't have an account? <Link to="/signup">Create new account</Link>
-          </p>
-        </form>
-      </div>
-    </div>
+        <p className="mt-[26px] text-center text-sm text-muted dark:text-night-muted">
+          Don't have an account? <Link to="/signup">Create new account</Link>
+        </p>
+      </form>
+    </AuthLayout>
   );
 }
 

@@ -6,11 +6,11 @@ import { useAuth } from "../context/AuthContext";
 function AdminRoute({ children }) {
   const { user, loading } = useAuth();
 
-  if (loading) return <p className="loading-text">Loading...</p>;
+  if (loading) return <p className="p-10 text-center">Loading...</p>;
   if (!user) return <Navigate to="/login" />;
   if (user.role !== "admin") {
     return (
-      <p className="loading-text">
+      <p className="p-10 text-center max-md:p-4">
         Yeh page sirf admin ke liye hai. Pehle apne account ko admin banao, tareeqa README mein hai.
       </p>
     );

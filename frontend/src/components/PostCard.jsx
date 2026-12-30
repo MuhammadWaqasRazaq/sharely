@@ -5,10 +5,16 @@ import { useAuth } from "../context/AuthContext";
 import { useRealtime } from "../context/RealtimeContext";
 
 // PostCard aik post ka poora card hai: header, photo, like/comment/share/save, caption.
-// Ab is mein double-click like (bara dil animation), post detail modal,
-// share menu (link copy / dost ko bhejna) aur options menu
-// (report / unfollow / apni post delete) bhi hai.
-// Home, Profile aur Explore teeno jagah yahi component use hota hai.
+// Double-click like, post detail modal, share menu aur options menu bhi isi mein hain.
+// Home aur Profile dono jagah yahi component use hota hai.
+
+// Chhoti chhoti repeated styles, taake neeche JSX saaf aur parhne mein asaan rahe.
+const actionButton =
+  "flex items-center gap-[7px] text-sm font-bold text-ink dark:text-night-text max-[520px]:gap-1.5 max-[520px]:text-[13px]";
+const actionIcon = "h-6 w-6 max-[520px]:h-[21px] max-[520px]:w-[21px]";
+const menuItem =
+  "rounded-[10px] px-3 py-2.5 text-left text-sm font-semibold text-ink hover:bg-surface dark:text-night-text dark:hover:bg-night-surface";
+
 function PostCard({ post, onDelete }) {
   const { user } = useAuth();
   const { showToast } = useRealtime();
@@ -212,17 +218,21 @@ function PostCard({ post, onDelete }) {
   // Comments ki list, card mein bhi aur detail modal mein bhi yahi use hoti hai.
   function commentsList() {
     return (
-      <div className="comments-box">
+      <div className="mt-3.5 border-t border-[#f0ebfa] pt-3 dark:border-night-line">
         {comments.map((comment) => {
           const commentLiked = comment.likes?.some((id) => String(id) === String(user?._id));
           return (
-            <div key={comment._id} className="comment-row">
-              <img src={comment.user?.profilePic || "/images/image_1.jpg"} alt={comment.user?.username} />
-              <p className="comment-line">
+            <div key={comment._id} className="mb-3 flex items-start gap-2.5">
+              <img
+                src={comment.user?.profilePic || "/images/image_1.jpg"}
+                alt={comment.user?.username}
+                className="h-8 w-8 flex-none rounded-full object-cover"
+              />
+              <p className="mt-1 flex-1 text-sm">
                 <b>{comment.user?.username}</b> {comment.text}
               </p>
               <button
-                className={commentLiked ? "comment-like liked" : "comment-like"}
+                className={`text-[12.5px] font-bold ${commentLiked ? "text-coral" : "text-[#9ca3af]"}`}
                 onClick={() => handleCommentLike(comment)}
               >
                 ♥ {comment.likes?.length || 0}
@@ -230,124 +240,180 @@ function PostCard({ post, onDelete }) {
             </div>
           );
         })}
-        <form className="comment-form" onSubmit={handleComment}>
+        <form className="mt-2.5 flex gap-2.5" onSubmit={handleComment}>
           <input
             value={commentText}
             onChange={(event) => setCommentText(event.target.value)}
             placeholder="Add a comment..."
+            className="h-[42px] min-w-0 flex-1 rounded-full border border-line bg-surface px-[15px] outline-none focus:border-brand dark:border-night-line dark:bg-night-surface dark:text-night-text"
           />
-          <button type="submit">Post</button>
+          <button type="submit" className="font-extrabold text-brand">
+            Post
+          </button>
         </form>
       </div>
     );
   }
 
+  const avatar = (
+    <div className="h-[46px] w-[46px] rounded-full bg-gradient-to-br from-brand to-coral p-[2.5px] max-md:h-10 max-md:w-10">
+      <img
+        src={post.user?.profilePic || "/images/image_1.jpg"}
+        alt={post.user?.username}
+        className="h-full w-full rounded-full border-2 border-white object-cover"
+      />
+    </div>
+  );
+
   return (
-    <article className="card post-card">
-      <div className="post-header">
-        <div className="avatar-ring">
-          <img src={post.user?.profilePic || "/images/image_1.jpg"} alt={post.user?.username} />
-        </div>
+    <article className="mt-6 rounded-3xl border border-line bg-white p-5 shadow-card dark:border-night-line dark:bg-night-card max-md:mt-4 max-md:rounded-[18px] max-md:p-3.5 max-[520px]:rounded-2xl max-[520px]:p-3">
+      <div className="flex items-center gap-3">
+        {avatar}
         <div>
-          <div className="username">
-            <Link to={"/profile/" + post.user?.username} className="username-link">
+          <div className="text-[15px] font-extrabold">
+            <Link to={"/profile/" + post.user?.username} className="text-ink dark:text-night-text">
               {post.user?.username}
             </Link>
           </div>
-          <div className="location">{post.location}</div>
+          <div className="text-[13px] text-muted dark:text-night-muted">{post.location}</div>
         </div>
-        <div className="post-menu-wrap">
-          <button className="post-menu" onClick={() => setShowOptions(!showOptions)}>···</button>
+        <div className="relative ml-auto">
+          <button
+            className="px-2 py-1 text-[17px] text-muted dark:text-night-muted"
+            onClick={() => setShowOptions(!showOptions)}
+            aria-label="Post options"
+          >
+            ⋯
+          </button>
           {showOptions && (
-            <div className="dropdown-menu">
+            <div className="absolute right-0 top-[calc(100%+8px)] z-[60] flex min-w-[210px] max-w-[calc(100vw-32px)] flex-col rounded-2xl border border-line bg-white p-2 shadow-[0_18px_44px_rgba(60,10,90,0.16)] dark:border-night-line dark:bg-night-card max-md:min-w-[190px]">
               {isMyPost ? (
-                <button className="danger" onClick={handleDeletePost}>Delete post</button>
+                <button className={`${menuItem} text-[#c81e3a]`} onClick={handleDeletePost}>
+                  Delete post
+                </button>
               ) : (
                 <>
-                  <button className="danger" onClick={handleReport}>Report</button>
-                  <button onClick={handleUnfollow}>Unfollow</button>
+                  <button className={`${menuItem} text-[#c81e3a]`} onClick={handleReport}>
+                    Report
+                  </button>
+                  <button className={menuItem} onClick={handleUnfollow}>
+                    Unfollow
+                  </button>
                 </>
               )}
-              <button onClick={() => setShowOptions(false)}>Cancel</button>
+              <button className={menuItem} onClick={() => setShowOptions(false)}>
+                Cancel
+              </button>
             </div>
           )}
         </div>
       </div>
 
-      <div className="post-photo-wrap" onDoubleClick={handleDoubleClick}>
-        <img className="post-photo" src={post.imageUrl} alt={post.caption} />
-        {heartBurst && <div className="heart-burst">♥</div>}
+      <div className="relative" onDoubleClick={handleDoubleClick}>
+        <img
+          className="mt-4 block aspect-[4/3] w-full rounded-2xl object-cover max-md:mt-3 max-md:rounded-xl"
+          src={post.imageUrl}
+          alt={post.caption}
+        />
+        {heartBurst && (
+          <div className="pointer-events-none absolute inset-0 flex animate-[heart-pop_0.8s_ease_forwards] items-center justify-center text-[110px] text-white [text-shadow:0_10px_40px_rgba(0,0,0,0.4)]">
+            ❤️
+          </div>
+        )}
       </div>
 
-      <div className="post-actions">
-        <button className={liked ? "action-button liked" : "action-button"} onClick={() => handleLike(false)}>
-          <svg viewBox="0 0 24 24" fill={liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8">
+      <div className="mt-4 flex flex-wrap items-center gap-[18px] max-md:mt-3 max-md:gap-3.5 max-[520px]:gap-2.5">
+        <button className={`${actionButton} ${liked ? "text-coral" : ""}`} onClick={() => handleLike(false)}>
+          <svg viewBox="0 0 24 24" fill={liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" className={actionIcon}>
             <path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 8.5 3.6c0 3.7-3.5 6.9-8.5 10.9Z" />
           </svg>
           {likeCount}
         </button>
-        <button className="action-button" onClick={() => setShowDetail(true)}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M4 5h16v11H9l-5 4z" /></svg>
+        <button className={actionButton} onClick={() => setShowDetail(true)}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={actionIcon}>
+            <path d="M4 5h16v11H9l-5 4z" />
+          </svg>
           {comments.length}
         </button>
-        <div className="post-menu-wrap">
-          <button className="action-button" onClick={() => setShowShareMenu(!showShareMenu)}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" /></svg>
+        <div className="relative">
+          <button className={actionButton} onClick={() => setShowShareMenu(!showShareMenu)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={actionIcon}>
+              <path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" />
+            </svg>
             {shareCount > 0 && shareCount}
           </button>
           {showShareMenu && (
-            <div className="dropdown-menu share-menu">
-              <button onClick={copyPostLink}>Copy link</button>
+            <div className="absolute right-0 top-[calc(100%+8px)] z-[60] flex min-w-[210px] max-w-[calc(100vw-32px)] flex-col rounded-2xl border border-line bg-white p-2 shadow-[0_18px_44px_rgba(60,10,90,0.16)] dark:border-night-line dark:bg-night-card max-md:min-w-[190px]">
+              <button className={menuItem} onClick={copyPostLink}>
+                Copy link
+              </button>
               <input
                 value={shareSearch}
                 onChange={(event) => searchShareUsers(event.target.value)}
                 placeholder="Dost ko bhejo, naam likho"
+                className="mx-0.5 my-1 h-10 rounded-full border border-line bg-surface px-3.5 text-sm outline-none dark:border-night-line dark:bg-night-surface dark:text-night-text"
               />
               {shareResults.map((person) => (
-                <button key={person._id} onClick={() => sendPostToUser(person)}>
+                <button key={person._id} className={menuItem} onClick={() => sendPostToUser(person)}>
                   {person.username} ko bhejo
                 </button>
               ))}
             </div>
           )}
         </div>
-        <button className="action-button save" onClick={handleSave}>
-          <svg viewBox="0 0 24 24" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8"><path d="M6 3h12v18l-6-4-6 4z" /></svg>
+        <button className={`${actionButton} ml-auto`} onClick={handleSave} aria-label="Save post">
+          <svg viewBox="0 0 24 24" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" className={actionIcon}>
+            <path d="M6 3h12v18l-6-4-6 4z" />
+          </svg>
         </button>
       </div>
 
-      <p className="post-caption">
+      <p className="mt-3 text-[14.5px] leading-[1.55] max-md:text-sm">
         <b>{post.user?.username}</b> {post.caption}
       </p>
 
       {comments.length > 0 && !showComments && (
-        <p className="view-comments" onClick={() => setShowDetail(true)}>
+        <p className="mt-2 cursor-pointer text-sm text-[#9ca3af]" onClick={() => setShowDetail(true)}>
           View all {comments.length} comments
         </p>
       )}
 
       {showComments && commentsList()}
 
-      {/* Post detail modal: bari photo left, comments right */}
+      {/* Post detail modal: bar i photo left, comments right (mobile par upar-neeche) */}
       {showDetail && (
-        <div className="modal-backdrop" onClick={() => setShowDetail(false)}>
-          <div className="post-detail-modal" onClick={(event) => event.stopPropagation()}>
-            <img className="post-detail-photo" src={post.imageUrl} alt={post.caption} />
-            <div className="post-detail-side">
-              <div className="post-header">
-                <div className="avatar-ring">
-                  <img src={post.user?.profilePic || "/images/image_1.jpg"} alt={post.user?.username} />
-                </div>
+        <div
+          className="fixed inset-0 z-[140] flex items-center justify-center bg-[rgba(12,6,28,0.72)] p-7 max-md:p-3"
+          onClick={() => setShowDetail(false)}
+        >
+          <div
+            className="grid w-[min(980px,96vw)] grid-cols-[1.15fr_1fr] overflow-hidden rounded-3xl bg-white dark:bg-night-card max-md:max-h-[92dvh] max-md:w-[96vw] max-md:grid-cols-1 max-md:overflow-y-auto max-md:rounded-[20px]"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <img
+              className="h-full min-h-[520px] w-full object-cover max-md:aspect-[4/3] max-md:h-auto max-md:min-h-0"
+              src={post.imageUrl}
+              alt={post.caption}
+            />
+            <div className="overflow-y-auto p-[22px] max-md:overflow-visible max-md:p-4">
+              <div className="flex items-center gap-3">
+                {avatar}
                 <div>
-                  <div className="username">{post.user?.username}</div>
-                  <div className="location">{post.location}</div>
+                  <div className="text-[15px] font-extrabold">{post.user?.username}</div>
+                  <div className="text-[13px] text-muted dark:text-night-muted">{post.location}</div>
                 </div>
-                <button className="modal-close" onClick={() => setShowDetail(false)}>×</button>
+                <button
+                  className="ml-auto text-2xl font-extrabold text-muted dark:text-night-muted"
+                  onClick={() => setShowDetail(false)}
+                  aria-label="Close"
+                >
+                  ✕
+                </button>
               </div>
-              <p className="post-caption">
+              <p className="mt-3 text-[14.5px] leading-[1.55]">
                 <b>{post.user?.username}</b> {post.caption}
               </p>
-              <p className="muted-text">
+              <p className="mt-2 text-sm text-muted dark:text-night-muted">
                 {likeCount} likes · {shareCount} shares
               </p>
               {commentsList()}

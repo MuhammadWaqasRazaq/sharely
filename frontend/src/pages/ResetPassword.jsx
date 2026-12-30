@@ -1,10 +1,17 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import AuthLayout, {
+  authFormClass,
+  authTitleClass,
+  authSubtitleClass,
+  authLabelClass,
+  authInputClass,
+} from "../components/AuthLayout";
+import { btnGradient, errorBox } from "../ui";
 
 // Reset Password page: email walay link se khulta hai (/reset-password/:token).
-// User naya password likhta hai, backend token check karke password badal deta hai
-// aur user ko seedha login bhi kar deta hai.
+// Naya password save hotay hi user seedha login ho jata hai.
 function ResetPassword() {
   const { token } = useParams();
   const [password, setPassword] = useState("");
@@ -16,8 +23,7 @@ function ResetPassword() {
   const { resetPassword } = useAuth();
   const navigate = useNavigate();
 
-  // Form submit honay par pehle yahin check karte hain ke dono password aik jaisay hon,
-  // phir backend ko token ke saath naya password bhejte hain.
+  // Submit se pehle dono password check karte hain, phir backend ko bhejte hain.
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
@@ -42,81 +48,54 @@ function ResetPassword() {
     }
   }
 
+  // Password field + andar Show/Hide button.
+  function passwordField(value, setValue, placeholder) {
+    return (
+      <div className="relative flex">
+        <input
+          type={showPassword ? "text" : "password"}
+          placeholder={placeholder}
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          required
+          className={`${authInputClass} flex-1 pr-[76px]`}
+        />
+        <button
+          type="button"
+          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-[#ede9fe] px-[13px] py-[7px] text-xs font-bold text-brand dark:bg-night-lavender"
+          onClick={() => setShowPassword(!showPassword)}
+        >
+          {showPassword ? "Hide" : "Show"}
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div className="auth-page">
-      <div className="auth-left">
-        <div className="logo-row">
-          <div className="logo-tile">S</div>
-          <span className="logo-text">Sharely</span>
-        </div>
-        <div className="auth-left-main">
-          <h1>Share your moments</h1>
-          <p>
-            Capture everyday stories, discover visual creators, and stay close
-            to the people who inspire you.
-          </p>
-          <div className="auth-preview-card">
-            <img src="/images/image_3.jpg" alt="Kyoto evening lanterns" />
-          </div>
-        </div>
-      </div>
+    <AuthLayout description="Capture everyday stories, discover visual creators, and stay close to the people who inspire you.">
+      <form className={authFormClass} onSubmit={handleSubmit}>
+        <h2 className={authTitleClass}>Naya password banao</h2>
+        <p className={authSubtitleClass}>
+          Aik mazboot naya password likho. Save hotay hi tum seedha login ho jaoge.
+        </p>
 
-      <div className="auth-right">
-        <form className="auth-form" onSubmit={handleSubmit}>
-          <h2>Naya password banao</h2>
-          <p className="auth-subtitle">
-            Aik mazboot naya password likho. Save hotay hi tum seedha login ho
-            jaoge.
-          </p>
+        {error && <p className={errorBox}>{error}</p>}
 
-          {error && <p className="error-box">{error}</p>}
+        <label className={authLabelClass}>New password</label>
+        {passwordField(password, setPassword, "Kam se kam 6 characters")}
 
-          <label>New password</label>
-          <div className="password-row">
-            <input
-              type={showPassword ? "text" : "password"}
-              placeholder="Kam se kam 6 characters"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-            />
-            <button
-              type="button"
-              className="show-password-button"
-              onClick={() => setShowPassword(!showPassword)}
-            >
-              {showPassword ? "Hide" : "Show"}
-            </button>
-          </div>
+        <label className={authLabelClass}>Confirm new password</label>
+        {passwordField(confirmPassword, setConfirmPassword, "Wahi password dobara likho")}
 
-          <label>Confirm new password</label>
-          <div className="password-row">
-            <input
-              type={showPassword ? "text" : "password"}
-              placeholder="Wahi password dobara likho"
-              value={confirmPassword}
-              onChange={(event) => setConfirmPassword(event.target.value)}
-              required
-            />
-            <button
-              type="button"
-              className="show-password-button"
-              onClick={() => setShowPassword(!showPassword)}
-            >
-              {showPassword ? "Hide" : "Show"}
-            </button>
-          </div>
+        <button type="submit" className={`${btnGradient} mt-[22px]`} disabled={submitting}>
+          {submitting ? "Save ho raha hai..." : "Reset password"}
+        </button>
 
-          <button type="submit" className="gradient-button" disabled={submitting}>
-            {submitting ? "Save ho raha hai..." : "Reset password"}
-          </button>
-
-          <p className="auth-switch">
-            Link expire ho gaya? <Link to="/forgot-password">Naya link mangwao</Link>
-          </p>
-        </form>
-      </div>
-    </div>
+        <p className="mt-[26px] text-center text-sm text-muted dark:text-night-muted">
+          Link expire ho gaya? <Link to="/forgot-password">Naya link mangwao</Link>
+        </p>
+      </form>
+    </AuthLayout>
   );
 }
 

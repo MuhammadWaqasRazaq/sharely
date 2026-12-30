@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import Sidebar from "../components/Sidebar";
+import AppLayout from "../components/AppLayout";
 import api from "../services/api";
 import { samplePosts, sampleUsers } from "../data/sampleData";
+import { btnChip, btnGradient, cardClass, chipActive, fieldClass, successBox } from "../ui";
 
 // Admin Dashboard: sirf admin role walay user ko dikhta hai.
 // Sections: Overview, Users, Content, Reports, Settings.
 // Backend khaali ho to sample numbers dikhte hain taake design samajh aaye.
+// Tables choti screen par horizontally scroll hoti hain, stats 2 columns mein.
 const sampleStats = {
   totalUsers: 148920,
   totalPosts: 1284510,
@@ -18,6 +20,13 @@ const sampleGrowth = [
   { day: "Thu", users: 74 }, { day: "Fri", users: 96 }, { day: "Sat", users: 120 },
   { day: "Sun", users: 88 },
 ];
+
+// Admin page ki choti repeated styles.
+const tableActionButton =
+  "rounded-full bg-lavender px-3 py-[7px] text-xs font-extrabold text-brand dark:bg-night-lavender";
+const labelClass = "mb-[7px] mt-3.5 block text-[13px] font-bold";
+const toggleLabel = "flex items-center justify-between gap-5 border-t border-[#f0ebfa] py-4 dark:border-night-line max-[520px]:gap-3";
+const toggleSmall = "mt-[3px] block font-medium text-[#9ca3af]";
 
 function AdminDashboard() {
   const [section, setSection] = useState("overview");
@@ -142,18 +151,18 @@ function AdminDashboard() {
   const maxGrowth = Math.max(...growth.map((item) => item.users), 1);
 
   return (
-    <div className="app-layout">
-      <Sidebar />
-      <main className="page-column admin-page">
-        <h2 className="page-title">Admin Dashboard</h2>
-        <p className="muted-text">Sharely ka poora control yahan se hota hai.</p>
-        {message && <p className="success-box">{message}</p>}
+    <AppLayout>
+      <main className="mx-auto w-full max-w-[1080px] flex-1 p-8 max-lg:p-6 max-md:p-4 max-[520px]:p-3">
+        <h2 className="mb-2 text-[28px] font-bold max-md:text-[23px] max-[520px]:text-[21px]">Admin Dashboard</h2>
+        <p className="text-sm text-muted dark:text-night-muted">Sharely ka poora control yahan se hota hai.</p>
+        {message && <p className={successBox}>{message}</p>}
 
-        <div className="chip-row">
+        {/* Section switcher */}
+        <div className="my-[18px] flex flex-wrap gap-2.5 max-md:my-3.5 max-md:gap-2">
           {["overview", "users", "content", "reports", "settings"].map((name) => (
             <button
               key={name}
-              className={section === name ? "chip active" : "chip"}
+              className={`${btnChip} ${section === name ? chipActive : ""}`}
               onClick={() => setSection(name)}
             >
               {name.charAt(0).toUpperCase() + name.slice(1)}
@@ -164,23 +173,38 @@ function AdminDashboard() {
 
         {section === "overview" && (
           <>
-            <div className="stat-grid">
-              <div className="card stat-card"><span>Total Users</span><b>{stats.totalUsers.toLocaleString()}</b></div>
-              <div className="card stat-card"><span>Total Posts</span><b>{stats.totalPosts.toLocaleString()}</b></div>
-              <div className="card stat-card"><span>Total Reels</span><b>{stats.totalReels.toLocaleString()}</b></div>
-              <div className="card stat-card"><span>Open Reports</span><b className="coral-text">{stats.openReports}</b></div>
+            {/* Stats cards: desktop 4 columns, choti screen 2 columns */}
+            <div className="grid grid-cols-2 gap-3 min-[901px]:grid-cols-4 min-[901px]:gap-4 max-md:gap-2.5">
+              <div className={`${cardClass} flex flex-col gap-2 p-[22px] max-md:p-4`}>
+                <span className="text-[13.5px] font-bold text-muted dark:text-night-muted">Total Users</span>
+                <b className="font-display text-[29px] max-md:text-[23px]">{stats.totalUsers.toLocaleString()}</b>
+              </div>
+              <div className={`${cardClass} flex flex-col gap-2 p-[22px] max-md:p-4`}>
+                <span className="text-[13.5px] font-bold text-muted dark:text-night-muted">Total Posts</span>
+                <b className="font-display text-[29px] max-md:text-[23px]">{stats.totalPosts.toLocaleString()}</b>
+              </div>
+              <div className={`${cardClass} flex flex-col gap-2 p-[22px] max-md:p-4`}>
+                <span className="text-[13.5px] font-bold text-muted dark:text-night-muted">Total Reels</span>
+                <b className="font-display text-[29px] max-md:text-[23px]">{stats.totalReels.toLocaleString()}</b>
+              </div>
+              <div className={`${cardClass} flex flex-col gap-2 p-[22px] max-md:p-4`}>
+                <span className="text-[13.5px] font-bold text-muted dark:text-night-muted">Open Reports</span>
+                <b className="font-display text-[29px] text-coral max-md:text-[23px]">{stats.openReports}</b>
+              </div>
             </div>
-            <div className="card chart-card">
+
+            {/* Growth chart */}
+            <div className={`${cardClass} mt-5 p-6 max-md:p-4`}>
               <b>Community Growth</b>
-              <div className="growth-chart">
+              <div className="mt-5 flex h-[190px] items-end gap-[26px] px-3 max-md:h-[170px] max-md:gap-2.5 max-md:px-0.5">
                 {growth.map((item) => (
-                  <div className="growth-column" key={item.day}>
+                  <div className="flex h-full flex-1 flex-col items-center justify-end gap-1.5" key={item.day}>
                     <div
-                      className="growth-bar"
+                      className="w-full max-w-[52px] rounded-t-xl rounded-b-[4px] bg-gradient-to-b from-coral to-brand"
                       style={{ height: Math.max(12, (item.users / maxGrowth) * 140) + "px" }}
                     />
-                    <span>{item.day}</span>
-                    <small>{item.users}</small>
+                    <span className="text-[12.5px] font-bold text-muted dark:text-night-muted">{item.day}</span>
+                    <small className="text-[#9ca3af]">{item.users}</small>
                   </div>
                 ))}
               </div>
@@ -189,60 +213,86 @@ function AdminDashboard() {
         )}
 
         {section === "users" && (
-          <div className="card table-card">
+          <div className={`${cardClass} p-[22px] max-md:p-4`}>
             <input
-              className="search-input"
+              className="h-12 w-full rounded-full border border-line bg-surface px-5 outline-none focus:border-brand focus:bg-white dark:border-night-line dark:bg-night-surface dark:text-night-text dark:focus:border-brand dark:focus:bg-night-card"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search users..."
             />
-            <table className="admin-table">
-              <thead>
-                <tr><th>User</th><th>Role</th><th>Status</th><th>Control</th></tr>
-              </thead>
-              <tbody>
-                {users.map((person) => (
-                  <tr key={person._id}>
-                    <td>
-                      <div className="table-user">
-                        <img src={person.profilePic || "/images/image_1.jpg"} alt={person.username} />
-                        <div>
-                          <b>@{person.username}</b>
-                          <div className="muted-text">{person.fullName}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td>{person.role || "user"}</td>
-                    <td>{person.isBlocked ? "Blocked" : person.isVerified ? "Verified" : "Active"}</td>
-                    <td>
-                      <div className="table-actions">
-                        <button onClick={() => userAction(person, "block")}>
-                          {person.isBlocked ? "Unblock" : "Block"}
-                        </button>
-                        <button onClick={() => userAction(person, "verify")}>
-                          {person.isVerified ? "Unverify" : "Verify"}
-                        </button>
-                        <button onClick={() => userAction(person, "role")}>
-                          {person.role === "admin" ? "Remove Admin" : "Make Admin"}
-                        </button>
-                        <button className="danger" onClick={() => deleteUser(person)}>Delete</button>
-                      </div>
-                    </td>
+            {/* Table choti screen par horizontally scroll hoti hai */}
+            <div className="w-full overflow-x-auto">
+              <table className="mt-4 w-full border-collapse text-sm max-md:min-w-[640px]">
+                <thead>
+                  <tr>
+                    <th className="border-b border-line p-2.5 text-left text-muted dark:border-night-line dark:text-night-muted">User</th>
+                    <th className="border-b border-line p-2.5 text-left text-muted dark:border-night-line dark:text-night-muted">Role</th>
+                    <th className="border-b border-line p-2.5 text-left text-muted dark:border-night-line dark:text-night-muted">Status</th>
+                    <th className="border-b border-line p-2.5 text-left text-muted dark:border-night-line dark:text-night-muted">Control</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {users.map((person) => (
+                    <tr key={person._id}>
+                      <td className="border-b border-[#f0ebfa] px-2.5 py-[13px] align-middle dark:border-night-line">
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={person.profilePic || "/images/image_1.jpg"}
+                            alt={person.username}
+                            className="h-[42px] w-[42px] rounded-full object-cover"
+                          />
+                          <div>
+                            <b>@{person.username}</b>
+                            <div className="text-sm text-muted dark:text-night-muted">{person.fullName}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="border-b border-[#f0ebfa] px-2.5 py-[13px] align-middle dark:border-night-line">{person.role || "user"}</td>
+                      <td className="border-b border-[#f0ebfa] px-2.5 py-[13px] align-middle dark:border-night-line">
+                        {person.isBlocked ? "Blocked" : person.isVerified ? "Verified" : "Active"}
+                      </td>
+                      <td className="border-b border-[#f0ebfa] px-2.5 py-[13px] align-middle dark:border-night-line">
+                        <div className="flex flex-wrap gap-[7px]">
+                          <button className={tableActionButton} onClick={() => userAction(person, "block")}>
+                            {person.isBlocked ? "Unblock" : "Block"}
+                          </button>
+                          <button className={tableActionButton} onClick={() => userAction(person, "verify")}>
+                            {person.isVerified ? "Unverify" : "Verify"}
+                          </button>
+                          <button className={tableActionButton} onClick={() => userAction(person, "role")}>
+                            {person.role === "admin" ? "Remove Admin" : "Make Admin"}
+                          </button>
+                          <button
+                            className="rounded-full bg-[#ffe9ec] px-3 py-[7px] text-xs font-extrabold text-[#c81e3a] dark:bg-[#3a1a26]"
+                            onClick={() => deleteUser(person)}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 
         {section === "content" && (
-          <div className="content-grid">
+          <div className="grid grid-cols-3 gap-4 max-[900px]:grid-cols-2 max-[520px]:grid-cols-1 max-md:gap-2.5">
             {content.map((post) => (
-              <div className="card content-item" key={post._id}>
-                <img src={post.imageUrl} alt={post.caption} />
-                <p><b>@{post.user?.username}</b> · {post.type}</p>
-                <p className="muted-text">{post.caption}</p>
-                <button className="danger-button" onClick={() => deleteContent(post)}>
+              <div className={`${cardClass} p-3.5 max-md:p-2.5`} key={post._id}>
+                <img
+                  src={post.imageUrl}
+                  alt={post.caption}
+                  className="aspect-square w-full rounded-2xl object-cover"
+                />
+                <p className="mt-[11px] text-sm"><b>@{post.user?.username}</b> · {post.type}</p>
+                <p className="text-sm text-muted dark:text-night-muted">{post.caption}</p>
+                <button
+                  className="mt-3 rounded-full bg-[#ffe9ec] px-4 py-[9px] text-[13px] font-extrabold text-[#c81e3a] dark:bg-[#3a1a26]"
+                  onClick={() => deleteContent(post)}
+                >
                   Delete content
                 </button>
               </div>
@@ -251,23 +301,26 @@ function AdminDashboard() {
         )}
 
         {section === "reports" && (
-          <div className="card table-card">
+          <div className={`${cardClass} p-[22px] max-md:p-4`}>
             {reports.length === 0 && (
-              <p className="muted-text">
+              <p className="text-sm text-muted dark:text-night-muted">
                 Abhi koi report nahi hai. Seed script chalao to aik demo report aa jayegi.
               </p>
             )}
             {reports.map((report) => (
-              <div className="report-row" key={report._id}>
+              <div
+                className="flex items-center justify-between gap-[18px] border-b border-[#f0ebfa] py-4 max-md:flex-col max-md:items-start max-md:gap-2.5 dark:border-night-line"
+                key={report._id}
+              >
                 <div>
                   <b>{report.reason}</b>
-                  <div className="muted-text">
+                  <div className="text-sm text-muted dark:text-night-muted">
                     Reporter: @{report.reporter?.username} · Status: {report.status}
                   </div>
                 </div>
-                <div className="table-actions">
-                  <button onClick={() => decideReport(report, "resolved")}>Resolve</button>
-                  <button onClick={() => decideReport(report, "dismissed")}>Dismiss</button>
+                <div className="flex flex-wrap gap-[7px]">
+                  <button className={tableActionButton} onClick={() => decideReport(report, "resolved")}>Resolve</button>
+                  <button className={tableActionButton} onClick={() => decideReport(report, "dismissed")}>Dismiss</button>
                 </div>
               </div>
             ))}
@@ -275,46 +328,63 @@ function AdminDashboard() {
         )}
 
         {section === "settings" && (
-          <form className="card edit-card" onSubmit={saveSettings}>
-            <label>Site name</label>
+          <form
+            className={`${cardClass} flex max-w-[640px] flex-col p-6 max-md:max-w-full max-md:p-[18px] max-[520px]:p-3.5`}
+            onSubmit={saveSettings}
+          >
+            <label className={labelClass}>Site name</label>
             <input
+              className={`${fieldClass} py-3`}
               value={settings.siteName}
               onChange={(event) => setSettings({ ...settings, siteName: event.target.value })}
             />
-            <label>Tagline</label>
+            <label className={labelClass}>Tagline</label>
             <input
+              className={`${fieldClass} py-3`}
               value={settings.tagline}
               onChange={(event) => setSettings({ ...settings, tagline: event.target.value })}
             />
-            <label className="toggle-row">
-              <span><b>Maintenance mode</b><small>Website band karke maintenance message dikhao</small></span>
+            <label className={toggleLabel}>
+              <span>
+                <b>Maintenance mode</b>
+                <small className={toggleSmall}>Website band karke maintenance message dikhao</small>
+              </span>
               <input
                 type="checkbox"
+                className="h-[22px] w-[22px] accent-brand"
                 checked={settings.maintenanceMode}
                 onChange={(event) => setSettings({ ...settings, maintenanceMode: event.target.checked })}
               />
             </label>
-            <label className="toggle-row">
-              <span><b>Allow registration</b><small>Naye users account bana saken</small></span>
+            <label className={toggleLabel}>
+              <span>
+                <b>Allow registration</b>
+                <small className={toggleSmall}>Naye users account bana saken</small>
+              </span>
               <input
                 type="checkbox"
+                className="h-[22px] w-[22px] accent-brand"
                 checked={settings.allowRegistration}
                 onChange={(event) => setSettings({ ...settings, allowRegistration: event.target.checked })}
               />
             </label>
-            <label className="toggle-row">
-              <span><b>Auto moderation</b><small>Report hui content khud chhupa do</small></span>
+            <label className={toggleLabel}>
+              <span>
+                <b>Auto moderation</b>
+                <small className={toggleSmall}>Report hui content khud chhupa do</small>
+              </span>
               <input
                 type="checkbox"
+                className="h-[22px] w-[22px] accent-brand"
                 checked={settings.autoModeration}
                 onChange={(event) => setSettings({ ...settings, autoModeration: event.target.checked })}
               />
             </label>
-            <button type="submit" className="gradient-button">Save Settings</button>
+            <button type="submit" className={`${btnGradient} mt-[22px]`}>Save Settings</button>
           </form>
         )}
       </main>
-    </div>
+    </AppLayout>
   );
 }
 

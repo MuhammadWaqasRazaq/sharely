@@ -1,12 +1,20 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import Sidebar from "../components/Sidebar";
+import AppLayout from "../components/AppLayout";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { samplePosts, sampleUsers } from "../data/sampleData";
+import { btnPillGradient, btnPillLight, cardClass, pageColumn } from "../ui";
 
 // Profile page dono ke liye hai: apni profile (/profile)
 // aur doosre user ki profile (/profile/username) Follow button ke saath.
+// Bari screen par photo left aur info right; mobile par sab center mein upar-neeche.
+
+// Profile page ki apni choti styles.
+const profileGrid = "mt-[18px] grid grid-cols-3 gap-3.5 max-md:gap-2.5 max-[520px]:gap-1.5";
+const gridImage = "aspect-square w-full rounded-[18px] object-cover max-md:rounded-[14px] max-[520px]:rounded-[10px]";
+const tabBase = "-mt-px border-t-2 px-1 py-[15px] text-sm font-bold max-[520px]:text-[13.5px]";
+
 function Profile() {
   const { username } = useParams();
   const { user: me } = useAuth();
@@ -59,10 +67,11 @@ function Profile() {
 
   if (!profile) {
     return (
-      <div className="app-layout">
-        <Sidebar />
-        <main className="page-column"><p className="loading-text">Profile load ho rahi hai...</p></main>
-      </div>
+      <AppLayout>
+        <main className={pageColumn}>
+          <p className="p-10 text-center max-md:p-7">Profile load ho rahi hai...</p>
+        </main>
+      </AppLayout>
     );
   }
 
@@ -71,45 +80,55 @@ function Profile() {
   );
 
   return (
-    <div className="app-layout">
-      <Sidebar />
-      <main className="page-column profile-page">
-        <div className="profile-head">
-          <div className="profile-ring">
-            <img src={profile.profilePic || "/images/image_1.jpg"} alt={profile.username} />
+    <AppLayout>
+      <main className="mx-auto w-full max-w-[980px] flex-1 p-8 max-lg:p-6 max-md:p-4 max-[520px]:p-3">
+        {/* Upar wala hissa: photo + naam/stats/bio */}
+        <div className="flex items-start gap-11 px-2.5 pb-6 pt-2 max-md:flex-col max-md:items-center max-md:gap-[18px] max-md:px-0 max-md:pb-[18px] max-md:text-center">
+          <div className="h-[150px] w-[150px] flex-none rounded-full bg-gradient-to-br from-brand to-coral p-1 max-lg:h-[120px] max-lg:w-[120px] max-md:h-[104px] max-md:w-[104px] max-[520px]:h-[88px] max-[520px]:w-[88px]">
+            <img
+              src={profile.profilePic || "/images/image_1.jpg"}
+              alt={profile.username}
+              className="h-full w-full rounded-full border-4 border-white object-cover dark:border-night-card"
+            />
           </div>
 
-          <div className="profile-info">
-            <div className="profile-actions">
-              <span className="profile-username">@{profile.username}</span>
+          <div className="min-w-0 flex-1 max-md:w-full">
+            <div className="flex flex-wrap items-center gap-3 max-md:justify-center">
+              <span className="font-display text-[22px] font-extrabold max-[520px]:text-[19px]">
+                @{profile.username}
+              </span>
               {isMyProfile ? (
                 <>
-                  <Link to="/edit-profile" className="pill-button light">Edit Profile</Link>
-                  <button className="pill-button light">Share Profile</button>
+                  <Link to="/edit-profile" className={btnPillLight}>Edit Profile</Link>
+                  <button className={btnPillLight}>Share Profile</button>
                 </>
               ) : (
                 <>
-                  <button className="pill-button gradient" onClick={toggleFollow}>
+                  <button className={btnPillGradient} onClick={toggleFollow}>
                     {requested ? "Requested" : following ? "Following" : "Follow"}
                   </button>
-                  <Link to="/messages" className="pill-button light">Message</Link>
+                  <Link to="/messages" className={btnPillLight}>Message</Link>
                 </>
               )}
             </div>
 
-            <div className="profile-stats">
+            <div className="mt-5 flex gap-[38px] text-[15px] max-md:flex-wrap max-md:justify-center max-md:gap-[22px] max-[520px]:gap-4 max-[520px]:text-sm">
               <span><b>{posts.length}</b> posts</span>
-              <button onClick={() => setShowFollowList("followers")}>
+              <button className="bg-transparent p-0" onClick={() => setShowFollowList("followers")}>
                 <b>{profile.followers?.length || 0}</b> followers
               </button>
-              <button onClick={() => setShowFollowList("following")}>
+              <button className="bg-transparent p-0" onClick={() => setShowFollowList("following")}>
                 <b>{profile.following?.length || 0}</b> following
               </button>
             </div>
 
-            <p className="profile-bio">
+            <p className="mt-[18px] text-[14.5px] leading-[1.6] max-md:mt-3.5">
               <b>{profile.fullName}</b>
-              {profile.isVerified && <span className="verified-badge">✓</span>}
+              {profile.isVerified && (
+                <span className="ml-1.5 inline-flex h-[17px] w-[17px] items-center justify-center rounded-full bg-brand text-[11px] text-white">
+                  ✓
+                </span>
+              )}
               <br />
               {profile.bio}
               {profile.website && (
@@ -122,52 +141,80 @@ function Profile() {
           </div>
         </div>
 
+        {/* Followers / Following list (click par khulti hai) */}
         {showFollowList && (
-          <div className="card people-card">
-            <div className="people-head">
+          <div className={`${cardClass} mb-[22px] p-5 max-[520px]:rounded-[18px] max-[520px]:p-3.5`}>
+            <div className="mb-2 flex items-center justify-between">
               <b>{showFollowList === "followers" ? "Followers" : "Following"}</b>
-              <button onClick={() => setShowFollowList(null)}>Close</button>
+              <button
+                className="rounded-full bg-lavender px-3.5 py-[7px] font-extrabold text-brand dark:bg-night-lavender"
+                onClick={() => setShowFollowList(null)}
+              >
+                Close
+              </button>
             </div>
             {sampleUsers.slice(0, 3).map((person) => (
-              <Link key={person._id} to={"/profile/" + person.username} className="people-row">
-                <img src={person.profilePic} alt={person.username} />
+              <Link
+                key={person._id}
+                to={"/profile/" + person.username}
+                className="flex flex-wrap items-center gap-3 py-[11px] text-ink dark:text-night-text"
+              >
+                <img src={person.profilePic} alt={person.username} className="h-11 w-11 rounded-full object-cover" />
                 <div>
-                  <div className="people-username">{person.username}</div>
-                  <div className="people-subtitle">{person.fullName}</div>
+                  <div className="text-[14.5px] font-extrabold">{person.username}</div>
+                  <div className="text-[12.5px] text-[#9ca3af]">{person.fullName}</div>
                 </div>
               </Link>
             ))}
           </div>
         )}
 
-        <div className="profile-tabs">
-          <button className={tab === "posts" ? "active" : ""} onClick={() => setTab("posts")}>Posts</button>
-          <button className={tab === "reels" ? "active" : ""} onClick={() => setTab("reels")}>Reels</button>
-          <button className={tab === "saved" ? "active" : ""} onClick={() => setTab("saved")}>Saved</button>
+        {/* Posts / Reels / Saved tabs */}
+        <div className="flex justify-center gap-11 border-t border-line max-[520px]:gap-4">
+          <button
+            className={`${tabBase} ${tab === "posts" ? "border-brand text-brand" : "border-transparent text-muted dark:text-night-muted"}`}
+            onClick={() => setTab("posts")}
+          >
+            Posts
+          </button>
+          <button
+            className={`${tabBase} ${tab === "reels" ? "border-brand text-brand" : "border-transparent text-muted dark:text-night-muted"}`}
+            onClick={() => setTab("reels")}
+          >
+            Reels
+          </button>
+          <button
+            className={`${tabBase} ${tab === "saved" ? "border-brand text-brand" : "border-transparent text-muted dark:text-night-muted"}`}
+            onClick={() => setTab("saved")}
+          >
+            Saved
+          </button>
         </div>
 
-        <div className="profile-grid">
+        <div className={profileGrid}>
           {visiblePosts.map((post) =>
             post.type === "reel" ? (
               <Link
                 key={post._id}
                 to={"/reels?reel=" + post._id}
-                className="profile-reel-tile"
+                className="relative block overflow-hidden rounded-[18px] max-md:rounded-[14px] max-[520px]:rounded-[10px]"
               >
-                <img src={post.thumbnail || post.imageUrl} alt={post.caption} />
-                <span className="profile-reel-play">▶</span>
-                <span className="profile-reel-views">
+                <img src={post.thumbnail || post.imageUrl} alt={post.caption} className={gridImage} />
+                <span className="absolute right-3 top-2.5 text-[17px] text-white [text-shadow:0_2px_10px_rgba(0,0,0,0.6)]">▶</span>
+                <span className="absolute bottom-2.5 left-3 text-[13px] font-extrabold text-white [text-shadow:0_2px_10px_rgba(0,0,0,0.65)]">
                   👁 {post.views >= 1000 ? (post.views / 1000).toFixed(1) + "K" : post.views || 0}
                 </span>
               </Link>
             ) : (
-              <img key={post._id} src={post.imageUrl} alt={post.caption} />
+              <img key={post._id} src={post.imageUrl} alt={post.caption} className={gridImage} />
             )
           )}
-          {visiblePosts.length === 0 && <p className="muted-text">Abhi kuch nahi hai yahan.</p>}
+          {visiblePosts.length === 0 && (
+            <p className="text-sm text-muted dark:text-night-muted">Abhi kuch nahi hai yahan.</p>
+          )}
         </div>
       </main>
-    </div>
+    </AppLayout>
   );
 }
 

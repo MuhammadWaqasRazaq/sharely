@@ -1,17 +1,27 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import Sidebar from "../components/Sidebar";
+import AppLayout from "../components/AppLayout";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { samplePosts } from "../data/sampleData";
 
 // Reels page: asal video player, Instagram reels jaisa.
 // - Har reel poori screen jitni unchi hai, scroll karne par agli reel
-//   snap hokar rukti hai (scroll-snap CSS mein hai).
+//   snap hokar rukti hai (scroll-snap Tailwind classes se).
 // - Jo reel screen par hai sirf wahi chalti hai, baaki ruk jati hain.
 //   Yeh IntersectionObserver se pata chalta hai.
 // - Video pehle muted chalti hai (browser ka rule hai), speaker button
 //   se awaaz on hoti hai. Tap = play/pause, double tap = like.
+// - Bari screen par actions video ke side aur comments right side panel;
+//   mobile par actions video ke upar aur comments neeche sheet ban jate hain.
+
+// Reels ki choti repeated styles.
+const reelActionBase =
+  "flex flex-col items-center gap-[3px] rounded-2xl border border-line bg-white px-2.5 py-3 text-[13px] font-extrabold dark:border-night-line dark:bg-night-card dark:text-night-text " +
+  "max-md:min-w-[46px] max-md:rounded-[14px] max-md:border-white/20 max-md:bg-black/45 max-md:px-[7px] max-md:py-[9px] max-md:text-xs";
+const reelActionCount =
+  "text-xs text-muted dark:text-night-muted max-md:text-[11px] max-md:text-white/90";
+
 function Reels() {
   const { user: me } = useAuth();
   const [searchParams] = useSearchParams();
@@ -267,21 +277,32 @@ function Reels() {
   const activeReel = reels[activeIndex];
 
   return (
-    <div className="app-layout">
-      <Sidebar />
-      <main className="reels-main">
-        <div className="reels-scroll" ref={listRef}>
+    <AppLayout>
+      <main className="relative min-w-0 flex-1">
+        <div
+          className="no-scrollbar h-screen snap-y snap-mandatory overflow-y-auto max-md:h-[calc(100dvh-118px)]"
+          ref={listRef}
+        >
           {reels.map((reel, index) => {
             const liked = likedIds.includes(reel._id);
             const saved = savedIds.includes(reel._id);
             const isMine = String(reel.user?._id) === String(me?._id);
             const following = followingIds.includes(String(reel.user?._id));
             return (
-              <section className="reel-screen" data-index={index} key={reel._id}>
-                <div className="reel-player-wrap">
-                  <div className="reel-player" onClick={() => handleTap(reel, index)}>
+              <section
+                className="reel-screen flex h-screen snap-start snap-always items-center justify-center py-[18px] max-md:h-[calc(100dvh-118px)] max-md:p-3"
+                data-index={index}
+                key={reel._id}
+              >
+                <div className="relative flex items-end gap-4 max-md:w-full max-md:max-w-[430px] max-md:items-center max-md:justify-center">
+                  {/* Video aur uske upar wala overlay */}
+                  <div
+                    className="relative aspect-[9/16] max-h-[calc(100vh-36px)] w-[min(420px,92vw)] flex-none cursor-pointer overflow-hidden rounded-3xl bg-black max-md:max-h-[calc(100dvh-118px-24px)] max-md:w-full max-md:rounded-[18px]"
+                    onClick={() => handleTap(reel, index)}
+                  >
                     {reel.video ? (
                       <video
+                        className="block h-full w-full object-cover"
                         ref={(el) => {
                           videoRefs.current[index] = el;
                         }}
@@ -300,16 +321,26 @@ function Reels() {
                         }}
                       />
                     ) : (
-                      <img src={reel.thumbnail || reel.imageUrl} alt={reel.caption} />
+                      <img
+                        className="block h-full w-full object-cover"
+                        src={reel.thumbnail || reel.imageUrl}
+                        alt={reel.caption}
+                      />
                     )}
 
-                    {heartId === reel._id && <div className="heart-burst reel-heart">♥</div>}
+                    {heartId === reel._id && (
+                      <div className="pointer-events-none absolute inset-0 z-[4] flex animate-[heart-pop_0.8s_ease_forwards] items-center justify-center text-[76px] text-white [text-shadow:0_6px_30px_rgba(0,0,0,0.55)]">
+                        ♥
+                      </div>
+                    )}
                     {index === activeIndex && paused && (
-                      <div className="reel-paused-icon">▶</div>
+                      <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-[76px] text-white/90 [text-shadow:0_6px_30px_rgba(0,0,0,0.55)]">
+                        ▶
+                      </div>
                     )}
 
                     <button
-                      className="reel-mute"
+                      className="absolute right-3.5 top-3.5 z-[3] flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-[17px] text-white"
                       onClick={(event) => {
                         event.stopPropagation();
                         setMuted(!muted);
@@ -318,20 +349,20 @@ function Reels() {
                       {muted ? "🔇" : "🔊"}
                     </button>
 
-                    <div className="reel-overlay">
-                      <div className="reel-user-row">
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[rgba(10,2,24,0.78)] to-transparent px-[18px] pb-5 pt-14 text-white max-md:pb-4 max-md:pl-3.5 max-md:pr-[74px] max-md:pt-12">
+                      <div className="flex items-center gap-2.5">
                         <Link
                           to={"/profile/" + reel.user?.username}
                           onClick={(event) => event.stopPropagation()}
                         >
                           <img
-                            className="reel-avatar"
+                            className="h-[38px] w-[38px] rounded-full border-2 border-white object-cover"
                             src={reel.user?.profilePic || "/images/image_1.jpg"}
                             alt={reel.user?.username}
                           />
                         </Link>
                         <Link
-                          className="reel-username"
+                          className="text-[15px] font-extrabold text-white [text-shadow:none]"
                           to={"/profile/" + reel.user?.username}
                           onClick={(event) => event.stopPropagation()}
                         >
@@ -339,7 +370,7 @@ function Reels() {
                         </Link>
                         {!isMine && (
                           <button
-                            className="reel-follow"
+                            className="rounded-full border-[1.5px] border-white bg-transparent px-3.5 py-[5px] text-[12.5px] font-extrabold text-white"
                             onClick={(event) => {
                               event.stopPropagation();
                               toggleFollow(reel);
@@ -349,57 +380,67 @@ function Reels() {
                           </button>
                         )}
                       </div>
-                      <p className="reel-caption">{reel.caption}</p>
-                      <p className="reel-meta">
+                      <p className="mt-2.5 text-sm leading-normal">{reel.caption}</p>
+                      <p className="mt-1.5 text-[12.5px] opacity-90">
                         ♪ Original audio{reel.location ? " · " + reel.location : ""} · 👁{" "}
                         {formatCount(reel.views)} views
                       </p>
                     </div>
 
                     {index === activeIndex && (
-                      <div className="reel-progress">
-                        <div style={{ width: progress + "%" }} />
+                      <div className="absolute inset-x-0 bottom-0 z-[3] h-[3.5px] bg-white/30">
+                        <div
+                          className="h-full bg-gradient-to-r from-brand to-coral transition-[width] duration-150"
+                          style={{ width: progress + "%" }}
+                        />
                       </div>
                     )}
                   </div>
 
-                  <div className="reel-side-actions">
+                  {/* Like/Comment/Share/Save buttons: desktop par side, mobile par video ke upar */}
+                  <div className="flex flex-col gap-3.5 pb-2 max-md:absolute max-md:bottom-[74px] max-md:right-2.5 max-md:gap-2 max-md:pb-0">
                     <button
-                      className={liked ? "reel-action liked" : "reel-action"}
+                      className={`${reelActionBase} ${liked ? "text-coral max-md:text-[#ff8fa3]" : "max-md:text-white"}`}
                       onClick={() => toggleLike(reel)}
                     >
-                      ♥<span>{formatCount(reel.likes?.length || 0)}</span>
+                      ♥<span className={reelActionCount}>{formatCount(reel.likes?.length || 0)}</span>
                     </button>
                     <button
-                      className="reel-action"
+                      className={`${reelActionBase} max-md:text-white`}
                       onClick={() =>
                         setCommentsFor(commentsFor === reel._id ? null : reel._id)
                       }
                     >
-                      💬<span>{formatCount(reel.comments?.length || 0)}</span>
+                      💬<span className={reelActionCount}>{formatCount(reel.comments?.length || 0)}</span>
                     </button>
-                    <button className="reel-action" onClick={() => shareReel(reel)}>
-                      ↗<span>{formatCount(reel.shares || 0)}</span>
+                    <button className={`${reelActionBase} max-md:text-white`} onClick={() => shareReel(reel)}>
+                      ↗<span className={reelActionCount}>{formatCount(reel.shares || 0)}</span>
                     </button>
                     <button
-                      className={saved ? "reel-action liked" : "reel-action"}
+                      className={`${reelActionBase} ${saved ? "text-coral max-md:text-[#ff8fa3]" : "max-md:text-white"}`}
                       onClick={() => toggleSave(reel)}
                     >
-                      🔖<span>{saved ? "Saved" : "Save"}</span>
+                      🔖<span className={reelActionCount}>{saved ? "Saved" : "Save"}</span>
                     </button>
                   </div>
                 </div>
               </section>
             );
           })}
-          {reels.length === 0 && <p className="loading-text">Reels load ho rahi hain...</p>}
+          {reels.length === 0 && <p className="p-10 text-center max-md:p-7">Reels load ho rahi hain...</p>}
         </div>
 
-        <div className="reel-nav reel-nav-fixed">
-          <button onClick={() => scrollToReel(activeIndex - 1)} disabled={activeIndex === 0}>
+        {/* Upar/neeche wale arrow buttons sirf bari screen par */}
+        <div className="absolute right-[26px] top-1/2 z-[5] flex -translate-y-1/2 flex-col gap-2.5 max-md:hidden">
+          <button
+            className="h-11 w-11 rounded-full border border-line bg-white text-lg font-extrabold dark:border-night-line dark:bg-night-card dark:text-night-text disabled:cursor-not-allowed disabled:opacity-35"
+            onClick={() => scrollToReel(activeIndex - 1)}
+            disabled={activeIndex === 0}
+          >
             ↑
           </button>
           <button
+            className="h-11 w-11 rounded-full border border-line bg-white text-lg font-extrabold dark:border-night-line dark:bg-night-card dark:text-night-text disabled:cursor-not-allowed disabled:opacity-35"
             onClick={() => scrollToReel(activeIndex + 1)}
             disabled={activeIndex >= reels.length - 1}
           >
@@ -407,48 +448,62 @@ function Reels() {
           </button>
         </div>
 
+        {/* Comments panel: desktop par right side, mobile par neeche wali sheet */}
         {activeReel && commentsFor === activeReel._id && (
-          <aside className="reel-comments">
-            <div className="reel-comments-head">
+          <aside className="absolute bottom-[18px] right-[86px] top-[18px] z-[6] flex w-[330px] flex-col overflow-hidden rounded-3xl border border-line bg-white shadow-[0_18px_50px_rgba(60,10,90,0.16)] dark:border-[#2c2145] dark:bg-[#171221] max-md:bottom-2.5 max-md:left-2.5 max-md:right-2.5 max-md:top-auto max-md:h-[62%] max-md:w-auto max-md:rounded-[20px]">
+            <div className="flex items-center justify-between border-b border-[#f0ebfa] px-[18px] py-4 dark:border-night-line">
               <b>Comments</b>
-              <button onClick={() => setCommentsFor(null)}>✕</button>
+              <button className="bg-transparent text-[17px] font-extrabold text-muted" onClick={() => setCommentsFor(null)}>
+                ✕
+              </button>
             </div>
-            <div className="reel-comments-list">
+            <div className="flex flex-1 flex-col gap-3.5 overflow-y-auto px-[18px] py-3.5">
               {(activeReel.comments || []).map((comment) => (
-                <div className="reel-comment" key={comment._id}>
+                <div className="flex items-start gap-2.5" key={comment._id}>
                   <img
+                    className="h-[34px] w-[34px] rounded-full object-cover"
                     src={comment.user?.profilePic || "/images/image_1.jpg"}
                     alt={comment.user?.username}
                   />
-                  <p>
+                  <p className="text-[13.5px] leading-normal">
                     <b>{comment.user?.username}</b> {comment.text}
                   </p>
                 </div>
               ))}
               {(activeReel.comments || []).length === 0 && (
-                <p className="muted-text">Pehla comment tum karo.</p>
+                <p className="text-sm text-muted dark:text-night-muted">Pehla comment tum karo.</p>
               )}
             </div>
             <form
-              className="reel-comment-form"
+              className="flex gap-2 border-t border-[#f0ebfa] p-3.5 dark:border-night-line"
               onSubmit={(event) => {
                 event.preventDefault();
                 addComment(activeReel);
               }}
             >
               <input
+                className="min-w-0 flex-1 rounded-full border border-line bg-surface px-3.5 py-[11px] outline-none focus:border-brand dark:border-[#2c2145] dark:bg-[#211838] dark:text-[#f3f0ff]"
                 value={commentText}
                 onChange={(event) => setCommentText(event.target.value)}
                 placeholder="Comment likho..."
               />
-              <button type="submit">Post</button>
+              <button
+                type="submit"
+                className="rounded-full bg-gradient-to-r from-brand to-coral px-[18px] font-extrabold text-white"
+              >
+                Post
+              </button>
             </form>
           </aside>
         )}
 
-        {toast && <div className="live-toast">{toast}</div>}
+        {toast && (
+          <div className="fixed bottom-7 left-1/2 z-[200] -translate-x-1/2 animate-[toast-in_0.25s_ease] whitespace-nowrap rounded-full bg-ink px-[22px] py-[13px] text-sm font-bold text-white shadow-[0_16px_40px_rgba(20,5,40,0.35)] max-md:bottom-[calc(62px+16px)] max-md:max-w-[calc(100vw-32px)] max-md:whitespace-normal max-md:text-center dark:bg-night-card">
+            {toast}
+          </div>
+        )}
       </main>
-    </div>
+    </AppLayout>
   );
 }
 

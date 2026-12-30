@@ -33,7 +33,7 @@ if (isCloudinaryConfigured()) {
 // Server start honay par console mein saaf batao ke konsa mode chal raha hai.
 function logStorageMode() {
   if (isCloudinaryConfigured()) {
-    console.log("Storage: Cloudinary ON (photos/videos cloudinary.com par jayengi)");
+    console.log("Storage: Cloudinary ON (photos/videos will be uploaded to cloudinary.com )");
   } else {
     console.log(
       "Storage: LOCAL mode (Cloudinary credentials .env mein nahi hain, files backend/uploads mein jayengi)"

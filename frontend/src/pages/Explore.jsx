@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import Sidebar from "../components/Sidebar";
+import AppLayout from "../components/AppLayout";
 import api from "../services/api";
 import { samplePosts, sampleUsers } from "../data/sampleData";
+import { btnChip, chipActive, pageColumn, searchClass } from "../ui";
 
 // Explore page: upar search, neechay photos ki grid.
 // Search mein naam likho to users bhi milte hain.
@@ -25,7 +26,6 @@ function Explore() {
   }, []);
 
   // Search likhne par backend se users dhoondta hai.
-  // Backend na ho to sample users mein se dhoond leta hai.
   async function handleSearch(event) {
     const value = event.target.value;
     setSearch(value);
@@ -38,53 +38,57 @@ function Explore() {
       setFoundUsers(response.data.users);
     } catch (error) {
       setFoundUsers(
-        sampleUsers.filter((person) =>
-          person.username.toLowerCase().includes(value.toLowerCase())
-        )
+        sampleUsers.filter((person) => person.username.toLowerCase().includes(value.toLowerCase()))
       );
     }
   }
 
+  const overlays =
+    "pointer-events-none absolute inset-x-0 bottom-0 z-[1] bg-gradient-to-t from-[rgba(20,5,40,0.65)] to-transparent px-3.5 pb-3 pt-[26px] text-[13px] font-extrabold text-white opacity-0 transition-opacity group-hover:opacity-100 max-md:px-2 max-md:pb-2 max-md:pt-5 max-md:text-[11px] max-md:opacity-100";
+
   return (
-    <div className="app-layout">
-      <Sidebar />
-      <main className="page-column">
+    <AppLayout>
+      <main className={pageColumn}>
         <input
-          className="search-input"
+          className={searchClass}
           value={search}
           onChange={handleSearch}
           placeholder="Search creators, photography, reels, or tags..."
         />
 
-        <div className="chip-row">
-          <span className="chip active">For You</span>
-          <span className="chip">Photography</span>
-          <span className="chip">Architecture</span>
-          <span className="chip">Travel</span>
-          <span className="chip">Design</span>
-          <span className="chip">Food &amp; Coffee</span>
+        <div className="my-[18px] flex flex-wrap gap-2.5 max-md:my-3.5 max-md:gap-2">
+          <span className={`${btnChip} ${chipActive}`}>For You</span>
+          <span className={btnChip}>Photography</span>
+          <span className={btnChip}>Architecture</span>
+          <span className={btnChip}>Travel</span>
+          <span className={btnChip}>Design</span>
+          <span className={btnChip}>Food &amp; Coffee</span>
         </div>
 
         {foundUsers.length > 0 && (
-          <div className="card people-card">
+          <div className="mb-[22px] rounded-3xl border border-line bg-white p-5 shadow-card dark:border-night-line dark:bg-night-card max-[520px]:rounded-[18px] max-[520px]:p-3.5">
             <b>People</b>
             {foundUsers.map((person) => (
-              <Link key={person._id} to={"/profile/" + person.username} className="people-row">
-                <img src={person.profilePic || "/images/image_1.jpg"} alt={person.username} />
+              <Link
+                key={person._id}
+                to={"/profile/" + person.username}
+                className="flex items-center gap-3 py-[11px] text-ink dark:text-night-text"
+              >
+                <img src={person.profilePic || "/images/image_1.jpg"} alt={person.username} className="h-11 w-11 rounded-full object-cover" />
                 <div>
-                  <div className="people-username">{person.username}</div>
-                  <div className="people-subtitle">{person.fullName}</div>
+                  <div className="text-[14.5px] font-extrabold">{person.username}</div>
+                  <div className="text-[12.5px] text-[#9ca3af]">{person.fullName}</div>
                 </div>
               </Link>
             ))}
           </div>
         )}
 
-        <div className="explore-grid">
+        <div className="grid grid-cols-3 gap-3.5 max-md:gap-2.5 max-[520px]:gap-1.5">
           {posts.map((post) =>
             post.type === "reel" && post.video ? (
               <Link
-                className="explore-item explore-reel"
+                className="group relative block overflow-hidden rounded-[18px] max-md:rounded-[14px] max-[520px]:rounded-[10px]"
                 key={post._id}
                 to={"/reels?reel=" + post._id}
                 onMouseEnter={(event) => {
@@ -106,16 +110,22 @@ function Explore() {
                   loop
                   playsInline
                   preload="metadata"
+                  className="block aspect-square w-full object-cover"
                 />
-                <span className="explore-reel-badge">▶ Reel</span>
-                <div className="explore-overlay">
+                <span className="absolute left-3 top-2.5 z-[2] text-[12.5px] font-extrabold text-white [text-shadow:0_2px_10px_rgba(0,0,0,0.65)]">
+                  🎬 Reel
+                </span>
+                <div className={overlays}>
                   ♥ {post.likes?.length || 0} &nbsp; 👁 {post.views || 0} views
                 </div>
               </Link>
             ) : (
-              <div className="explore-item" key={post._id}>
-                <img src={post.imageUrl} alt={post.caption} />
-                <div className="explore-overlay">
+              <div
+                className="group relative overflow-hidden rounded-[18px] max-md:rounded-[14px] max-[520px]:rounded-[10px]"
+                key={post._id}
+              >
+                <img src={post.imageUrl} alt={post.caption} className="block aspect-square w-full object-cover" />
+                <div className={overlays}>
                   ♥ {post.likes?.length || 0} &nbsp; Comment {post.comments?.length || 0}
                 </div>
               </div>
@@ -123,7 +133,7 @@ function Explore() {
           )}
         </div>
       </main>
-    </div>
+    </AppLayout>
   );
 }
 

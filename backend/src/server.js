@@ -17,6 +17,8 @@ const reportRoutes = require("./routes/reportRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const storyRoutes = require("./routes/storyRoutes");
 const uploadRoutes = require("./routes/uploadRoutes");
+const swaggerUi = require("swagger-ui-express");
+const swaggerSpec = require("./config/swagger");
 
 const app = express();
 
@@ -47,9 +49,19 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/stories", storyRoutes);
 app.use("/api/upload", uploadRoutes);
 
-// Yeh simple route sirf check karne ke liye hai ke server chal raha hai.
+// API documentation (Swagger UI): http://localhost:5000/api-docs
+// Raw OpenAPI JSON: http://localhost:5000/api-docs.json
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
+  customSiteTitle: "Sharely API Docs",
+}));
+app.get("/api-docs.json", (req, res) => {
+  res.setHeader("Content-Type", "application/json");
+  res.send(swaggerSpec);
+});
+
+// it will show a message when you open the backend URL in browser, like http://localhost:5000
 app.get("/", (req, res) => {
-  res.json({ success: true, message: "Sharely backend chal raha hai" });
+  res.json({ success: true, message: "Sharely backend is running" });
 });
 
 // Real-time wala hissa shuru karo (message, typing, online, notification).
@@ -60,7 +72,7 @@ initSocket(httpServer);
 const PORT = process.env.PORT || 5000;
 connectDB().then(() => {
   httpServer.listen(PORT, () => {
-    console.log("Server chal raha hai port " + PORT + " par (REST + Socket.io)");
+    console.log("Server is running on port " + PORT + "(REST + Socket.io)");
     logStorageMode();
   });
 });

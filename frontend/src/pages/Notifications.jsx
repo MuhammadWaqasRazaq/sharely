@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import Sidebar from "../components/Sidebar";
+import AppLayout from "../components/AppLayout";
 import api from "../services/api";
 import { sampleUsers } from "../data/sampleData";
+import { pageColumn } from "../ui";
 
 // Notifications page: likes, comments, follows aur follow requests.
 // Follow request yahin se accept ya delete hoti hai.
@@ -11,6 +12,10 @@ const sampleNotifications = [
   { _id: "n2", type: "like", text: "ne tumhari post like ki", fromUser: sampleUsers[2] },
   { _id: "n3", type: "comment", text: "ne tumhari post par comment kiya", fromUser: sampleUsers[3] },
 ];
+
+const peopleCard =
+  "mb-[22px] rounded-3xl border border-line bg-white p-5 shadow-card dark:border-night-line dark:bg-night-card max-[520px]:rounded-[18px] max-[520px]:p-3.5";
+const peopleRow = "flex flex-wrap items-center gap-3 py-[11px] text-ink dark:text-night-text";
 
 function Notifications() {
   const [notifications, setNotifications] = useState([]);
@@ -54,52 +59,69 @@ function Notifications() {
   }
 
   return (
-    <div className="app-layout">
-      <Sidebar />
-      <main className="page-column narrow">
-        <h2 className="page-title">Notifications</h2>
+    <AppLayout>
+      <main className={`${pageColumn} max-w-[640px]`}>
+        <h2 className="mb-2 text-[28px] font-bold max-md:text-[23px] max-[520px]:text-[21px]">Notifications</h2>
 
         {followRequests.length > 0 && (
-          <div className="card people-card">
+          <div className={peopleCard}>
             <b>Follow requests</b>
             {followRequests.map((person) => (
-              <div className="people-row" key={person._id}>
-                <img src={person.profilePic || "/images/image_1.jpg"} alt={person.username} />
+              <div className={peopleRow} key={person._id}>
+                <img src={person.profilePic || "/images/image_1.jpg"} alt={person.username} className="h-11 w-11 rounded-full object-cover" />
                 <div>
-                  <div className="people-username">{person.username}</div>
-                  <div className="people-subtitle">wants to follow you</div>
+                  <div className="text-[14.5px] font-extrabold">{person.username}</div>
+                  <div className="text-[12.5px] text-[#9ca3af]">wants to follow you</div>
                 </div>
-                <div className="request-actions">
-                  <button className="follow-button" onClick={() => acceptRequest(person)}>Accept</button>
-                  <button className="follow-button following" onClick={() => deleteRequest(person)}>Delete</button>
+                <div className="ml-auto flex gap-2">
+                  <button
+                    className="rounded-full bg-brand px-4 py-2 text-[13px] font-extrabold text-white"
+                    onClick={() => acceptRequest(person)}
+                  >
+                    Accept
+                  </button>
+                  <button
+                    className="rounded-full bg-lavender px-4 py-2 text-[13px] font-extrabold text-[#374151] dark:bg-night-lavender dark:text-night-text"
+                    onClick={() => deleteRequest(person)}
+                  >
+                    Delete
+                  </button>
                 </div>
               </div>
             ))}
           </div>
         )}
 
-        <div className="card people-card">
+        <div className={peopleCard}>
           <b>Today</b>
           {notifications.map((notification) => (
-            <div className="people-row" key={notification._id}>
+            <div className={peopleRow} key={notification._id}>
               <img
                 src={notification.fromUser?.profilePic || "/images/image_1.jpg"}
                 alt={notification.fromUser?.username}
+                className="h-11 w-11 rounded-full object-cover"
               />
               <div>
-                <Link to={"/profile/" + notification.fromUser?.username} className="people-username">
+                <Link
+                  to={"/profile/" + notification.fromUser?.username}
+                  className="text-[14.5px] font-extrabold text-ink dark:text-night-text"
+                >
                   {notification.fromUser?.username}
                 </Link>
-                <span className="notification-text"> {notification.text}</span>
+                <span className="text-sm text-[#374151] dark:text-night-muted"> {notification.text}</span>
               </div>
               {notification.post?.imageUrl && (
-                <img className="notification-thumb" src={notification.post.imageUrl} alt="Post" />
+                <img
+                  className="ml-auto h-[46px] w-[46px] rounded-xl object-cover"
+                  src={notification.post.imageUrl}
+                  alt="Post"
+                />
               )}
             </div>
           ))}
         </div>
       </main>
-    </div>
+    </AppLayout>
   );
 }
 

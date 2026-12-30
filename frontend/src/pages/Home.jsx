@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import Sidebar from "../components/Sidebar";
+import AppLayout from "../components/AppLayout";
 import RightPanel from "../components/RightPanel";
 import PostCard from "../components/PostCard";
 import api from "../services/api";
@@ -32,20 +32,18 @@ function Home() {
   }, []);
 
   return (
-    <div className="app-layout">
-      <Sidebar />
-
-      <main className="feed-column">
+    <AppLayout>
+      <main className="mx-auto w-full max-w-[640px] flex-1 p-8 max-lg:p-6 max-md:p-4 max-[520px]:p-3">
         <StoriesBar />
 
-        {loading && <p className="loading-text">Feed load ho rahi hai...</p>}
+        {loading && <p className="p-10 text-center max-md:p-7">Feed load ho rahi hai...</p>}
         {posts.map((post) => (
           <PostCard key={post._id} post={post} />
         ))}
       </main>
 
       <RightPanel />
-    </div>
+    </AppLayout>
   );
 }
 

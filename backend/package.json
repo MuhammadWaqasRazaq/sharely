@@ -10,7 +10,9 @@
     "mongoose": "^9.0.0",
     "multer": "^2.5.0",
     "nodemailer": "^11.4.1",
-    "socket.io": "^4.8.4"
+    "socket.io": "^4.8.4",
+    "swagger-jsdoc": "^6.3.0",
+    "swagger-ui-express": "^5.0.1"
   },
   "description": "Sharely social media app ka backend (Node + Express + MongoDB)",
   "devDependencies": {
