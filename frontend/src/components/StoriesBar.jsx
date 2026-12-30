@@ -106,7 +106,7 @@ function StoriesBar() {
               +
             </span>
           </div>
-          <p className="mt-[7px] text-xs text-[#4b5563] dark:text-night-muted">
+          <p className="mt-1.75 text-xs text-[#4b5563] dark:text-night-muted">
             {uploading ? "Lag rahi hai..." : "Your story"}
           </p>
           <input ref={fileInputRef} type="file" accept="image/*" hidden onChange={handleAddStory} />
@@ -125,7 +125,7 @@ function StoriesBar() {
                 className="h-full w-full rounded-full border-[3px] border-white object-cover"
               />
             </div>
-            <p className="mt-[7px] text-xs text-[#4b5563] dark:text-night-muted">{group.user.username}</p>
+            <p className="mt-1.75 text-xs text-[#4b5563] dark:text-night-muted">{group.user.username}</p>
           </div>
         ))}
       </div>

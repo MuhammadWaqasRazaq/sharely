@@ -132,14 +132,14 @@ function CreatePost() {
         </h2>
 
         <form
-          className="mt-2 grid grid-cols-2 gap-[26px] rounded-3xl border border-line bg-white p-6 shadow-card dark:border-night-line dark:bg-night-card max-md:grid-cols-1 max-md:gap-5 max-[520px]:p-3.5"
+          className="mt-2 grid grid-cols-2 gap-6.5 rounded-3xl border border-line bg-white p-6 shadow-card dark:border-night-line dark:bg-night-card max-md:grid-cols-1 max-md:gap-5 max-[520px]:p-3.5"
           onSubmit={handleShare}
         >
           {/* Left: preview + upload buttons + demo photos */}
           <div>
             {type === "reel" && videoUrl ? (
               <video
-                className="block aspect-[9/16] max-h-[520px] w-full rounded-[18px] bg-black object-cover"
+                className="block aspect-9/16 max-h-130 w-full rounded-[18px] bg-black object-cover"
                 src={videoUrl}
                 poster={imageUrl}
                 controls
@@ -151,7 +151,7 @@ function CreatePost() {
               <img
                 src={imageUrl}
                 alt="Preview"
-                className="aspect-square w-full rounded-[18px] object-cover max-md:aspect-[4/3] max-md:max-h-[420px]"
+                className="aspect-square w-full rounded-[18px] object-cover max-md:aspect-4/3 max-md:max-h-105"
               />
             )}
 
@@ -159,7 +159,7 @@ function CreatePost() {
               <>
                 <button
                   type="button"
-                  className={`${btnGradient} mt-3.5 h-[46px] w-full`}
+                  className={`${btnGradient} mt-3.5 h-11.5 w-full`}
                   onClick={() => videoInputRef.current?.click()}
                   disabled={uploading}
                 >
@@ -172,7 +172,7 @@ function CreatePost() {
                 {uploading && (
                   <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#f0ebfa] dark:bg-night-surface">
                     <div
-                      className="h-full bg-gradient-to-r from-brand to-coral transition-[width] duration-200"
+                      className="h-full bg-linear-to-r from-brand to-coral transition-[width] duration-200"
                       style={{ width: uploadPercent + "%" }}
                     />
                   </div>
@@ -192,7 +192,7 @@ function CreatePost() {
 
             <button
               type="button"
-              className={`${btnGradient} mt-3.5 h-[46px] w-full`}
+              className={`${btnGradient} mt-3.5 h-11.5 w-full`}
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading}
             >
@@ -210,13 +210,13 @@ function CreatePost() {
               onChange={handlePhotoPick}
             />
 
-            <div className="mt-3 flex flex-wrap gap-[9px]">
+            <div className="mt-3 flex flex-wrap gap-2.25">
               {demoImages.map((image) => (
                 <img
                   key={image}
                   src={image}
                   alt="Demo"
-                  className={`h-[58px] w-[58px] cursor-pointer rounded-xl border-[3px] object-cover ${
+                  className={`h-14.5 w-14.5 cursor-pointer rounded-xl border-[3px] object-cover ${
                     image === imageUrl ? "border-brand" : "border-transparent"
                   }`}
                   onClick={() => setImageUrl(image)}
@@ -282,7 +282,7 @@ function CreatePost() {
               </>
             )}
 
-            <button type="submit" className={`${btnGradient} mt-[22px]`} disabled={sharing || uploading}>
+            <button type="submit" className={`${btnGradient} mt-5.5`} disabled={sharing || uploading}>
               {sharing ? "Sharing..." : type === "story" ? "Story lagao" : "Share"}
             </button>
           </div>
