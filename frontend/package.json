@@ -8,7 +8,7 @@
     "socket.io-client": "^4.8.4",
     "tailwindcss": "^4.3.5"
   },
-  "description": "Sharely social media app ka frontend (React)",
+  "description": "Sharely social media app",
   "devDependencies": {
     "@vitejs/plugin-react": "^5.0.0",
     "vite": "^7.2.0"
