@@ -2,6 +2,7 @@ const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
 const User = require("../models/User");
 const generateToken = require("../utils/generateToken");
+const { getTokenCookieOptions } = require("../utils/cookieOptions");
 const { sendEmail, isEmailConfigured } = require("../utils/sendEmail");
 
 // This function sends the user's safe information to the frontend.
@@ -100,7 +101,7 @@ async function loginUser(req, res) {
 // POST /api/auth/logout
 // Clears the token stored in the cookie, which logs the user out.
 function logoutUser(req, res) {
-  res.cookie("token", "", { httpOnly: true, maxAge: 0 });
+  res.clearCookie("token", getTokenCookieOptions());
   return res.status(200).json({ success: true, message: "Logout successful" });
 }
 

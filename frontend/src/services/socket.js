@@ -6,13 +6,17 @@
 
 import { io } from "socket.io-client";
 
+// Backend ka URL: local dev mein khali (vite proxy /socket.io ko bhejta hai),
+// deploy par VITE_API_URL set karo (wahi URL jo api.js istemal karta hai).
+const socketOrigin = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+
 // Poori app mein aik hi socket hoga, is liye yahan sambhal kar rakha hai.
 let socket = null;
 
 // Login honay par socket jodo. Pehle se juda ho to wahi wapis do.
 export function connectSocket() {
   if (socket && socket.connected) return socket;
-  socket = io("/", {
+  socket = io(socketOrigin || "/", {
     withCredentials: true,
     // Pehle websocket try karo, na chale to polling par gir jao.
     transports: ["websocket", "polling"],

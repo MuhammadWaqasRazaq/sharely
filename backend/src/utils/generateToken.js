@@ -1,4 +1,5 @@
 const jwt = require("jsonwebtoken");
+const { getTokenCookieOptions } = require("./cookieOptions");
 
 // This function creates a JWT token for the user and sends it in a cookie.
 // The token is digital proof that "this user is logged in".
@@ -9,8 +10,7 @@ function generateToken(userId, res) {
   });
 
   res.cookie("token", token, {
-    httpOnly: true,
-    sameSite: "lax",
+    ...getTokenCookieOptions(),
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
   });
 

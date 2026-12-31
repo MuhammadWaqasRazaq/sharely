@@ -24,6 +24,10 @@ const swaggerSpec = require("./config/swagger");
 
 const app = express();
 
+// Behind Render's proxy (HTTPS ends at the proxy), this lets Express know the
+// original request was HTTPS, which is required for Secure cookies to be set.
+app.set("trust proxy", 1);
+
 // For Socket.io, Express has to be wrapped inside a plain http server,
 // because both REST requests and the socket connection run on the same port.
 const httpServer = http.createServer(app);

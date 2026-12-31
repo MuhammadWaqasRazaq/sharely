@@ -23,7 +23,11 @@ async function saveFile(file, kind) {
   const safeName = file.originalname.replace(/[^a-zA-Z0-9.]/g, "-");
   const filename = Date.now() + "-" + safeName;
   fs.writeFileSync(path.join(uploadFolder, filename), file.buffer);
-  return { url: "/uploads/" + filename, publicId: "", storage: "local" };
+
+  // In production the frontend is on another domain, so a relative /uploads URL
+  // would point to the frontend. Use the backend's public URL instead.
+  const baseUrl = (process.env.BACKEND_URL || process.env.RENDER_EXTERNAL_URL || "").replace(/\/$/, "");
+  return { url: baseUrl + "/uploads/" + filename, publicId: "", storage: "local" };
 }
 
 // POST /api/upload
