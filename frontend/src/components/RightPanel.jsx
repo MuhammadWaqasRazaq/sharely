@@ -41,7 +41,7 @@ function RightPanel() {
   }
 
   return (
-    <aside className="hidden w-[320px] flex-none border-l border-line px-6 py-8 min-[1201px]:block dark:border-night-line">
+    <aside className="sticky top-0 hidden h-screen w-[320px] flex-none self-start overflow-y-auto px-6 py-8 after:pointer-events-none after:absolute after:inset-y-0 after:left-0 after:w-px after:bg-gradient-to-b after:from-transparent after:via-[#e7e0f7] after:to-transparent dark:after:via-[#2e2850] min-[1201px]:block">
       <div className="flex items-center gap-3">
         <img src={user?.profilePic || "/images/image_1.jpg"} alt={user?.fullName} className="h-[46px] w-[46px] rounded-full object-cover" />
         <div>

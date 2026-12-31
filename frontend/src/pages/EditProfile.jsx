@@ -107,7 +107,11 @@ function EditProfile() {
             />
           </label>
 
-          <button type="submit" className={`${btnGradient} mt-[22px]`} disabled={saving}>
+          <button
+            type="submit"
+            className={`${btnGradient} mt-[22px] w-full px-8 max-[520px]:w-full min-[521px]:w-auto min-[521px]:min-w-[160px]`}
+            disabled={saving}
+          >
             {saving ? "Saving..." : "Save"}
           </button>
         </form>

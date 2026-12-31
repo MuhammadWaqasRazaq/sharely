@@ -9,7 +9,18 @@ function withUser(query) {
   return query
     .populate("user", "username fullName profilePic isVerified")
     .populate("comments.user", "username fullName profilePic")
-    .sort({ createdAt: -1 });
+    .sort({ createdAt: -1 })
+    .lean();
+}
+
+// Adds `saved: true/false` to posts based on the logged-in user's savedPosts,
+// so the Save button stays filled after a refresh/navigation.
+function withSaved(posts, currentUser) {
+  const savedIds = new Set((currentUser.savedPosts || []).map((id) => String(id)));
+  if (Array.isArray(posts)) {
+    return posts.map((post) => ({ ...post, saved: savedIds.has(String(post._id)) }));
+  }
+  return posts ? { ...posts, saved: savedIds.has(String(posts._id)) } : posts;
 }
 
 // POST /api/posts
@@ -55,7 +66,7 @@ async function getFeed(req, res) {
   try {
     const userIds = [req.user._id, ...req.user.following];
     const posts = await withUser(Post.find({ user: { $in: userIds }, type: "post" }));
-    return res.json({ success: true, posts });
+    return res.json({ success: true, posts: withSaved(posts, req.user) });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }
@@ -66,8 +77,26 @@ async function getFeed(req, res) {
 // Hovering over a reel tile plays a video preview.
 async function getExplore(req, res) {
   try {
-    const posts = await withUser(Post.find({})).limit(30);
-    return res.json({ success: true, posts });
+    const posts = withSaved(await withUser(Post.find({})).limit(30), req.user);
+    // Explore grid only shows the image/reel, user name, likes/views and
+    // comment count, so full comment objects are not sent here.
+    const leanPosts = posts.map((post) => ({
+      _id: post._id,
+      user: post.user,
+      type: post.type,
+      imageUrl: post.imageUrl,
+      video: post.video,
+      thumbnail: post.thumbnail,
+      caption: post.caption,
+      location: post.location,
+      views: post.views,
+      likes: post.likes,
+      shares: post.shares,
+      comments: post.comments.map((comment) => comment._id),
+      saved: post.saved,
+      createdAt: post.createdAt,
+    }));
+    return res.json({ success: true, posts: leanPosts });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }
@@ -78,9 +107,12 @@ async function getExplore(req, res) {
 // (empty video) don't appear here, otherwise the player would look blank.
 async function getReels(req, res) {
   try {
-    const reels = await withUser(
-      Post.find({ type: "reel", video: { $exists: true, $nin: ["", null] } })
-    ).limit(30);
+    const reels = withSaved(
+      await withUser(
+        Post.find({ type: "reel", video: { $exists: true, $nin: ["", null] } })
+      ).limit(30),
+      req.user
+    );
     return res.json({ success: true, posts: reels });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
@@ -93,7 +125,7 @@ async function getPostById(req, res) {
   try {
     const post = await withUser(Post.findById(req.params.id));
     if (!post) return res.status(404).json({ success: false, message: "Post not found" });
-    return res.json({ success: true, post });
+    return res.json({ success: true, post: withSaved(post, req.user) });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }
@@ -147,6 +179,7 @@ async function addComment(req, res) {
 
     const post = await Post.findById(req.params.id);
     if (!post) return res.status(404).json({ success: false, message: "Post not found" });
+    if (!req.user) return res.status(401).json({ success: false, message: "Unauthorized" });
 
     post.comments.push({ user: req.user._id, text });
     await post.save();

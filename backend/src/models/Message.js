@@ -27,7 +27,15 @@ const messageSchema = new mongoose.Schema(
     // and the chat shows "This message was deleted", just like WhatsApp.
     isDeleted: { type: Boolean, default: false },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    toJSON: {
+      transform: (doc, ret) => {
+        delete ret.__v;
+        return ret;
+      },
+    },
+  }
 );
 
 const Message = mongoose.model("Message", messageSchema);

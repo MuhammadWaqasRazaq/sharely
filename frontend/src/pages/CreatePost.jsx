@@ -38,7 +38,7 @@ function CreatePost() {
   const labelClass = "mb-[7px] mt-3.5 block text-[13px] font-bold";
   const mutedText = "text-sm text-muted dark:text-night-muted";
 
-  // Apni photo chunna: upload karke preview mein dikha do.
+  // select photo for post/story: upload and preview.
   async function handlePhotoPick(event) {
     const file = event.target.files[0];
     if (!file) return;
@@ -118,7 +118,7 @@ function CreatePost() {
         navigate("/");
       }
     } catch (err) {
-      setError(err.response?.data?.message || "Share nahi ho saka, backend chal raha hai?");
+      setError(err.response?.data?.message || "Something went wrong, try again later");
     } finally {
       setSharing(false);
     }
@@ -164,10 +164,10 @@ function CreatePost() {
                   disabled={uploading}
                 >
                   {uploading
-                    ? "Video upload ho rahi hai... " + uploadPercent + "%"
+                    ? "Video is uploading... " + uploadPercent + "%"
                     : videoUrl
-                      ? "Doosri video chuno"
-                      : "Reel ki video upload karo (mp4/webm/mov, 50 MB)"}
+                      ? "Change video"
+                      : "Upload reel (mp4/webm/mov, 50 MB)"}
                 </button>
                 {uploading && (
                   <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#f0ebfa] dark:bg-night-surface">
@@ -185,7 +185,7 @@ function CreatePost() {
                   onChange={handleVideoPick}
                 />
                 <p className={`mt-2 ${mutedText}`}>
-                  Neeche wali photo reel ka thumbnail hai, demo mein se chuno ya apni lagao.
+                  Next, upload a thumbnail for your reel.
                 </p>
               </>
             ) : null}
@@ -256,7 +256,7 @@ function CreatePost() {
                   className={`${fieldClass} py-3`}
                   value={videoUrl.startsWith("blob:") ? "" : videoUrl}
                   onChange={(event) => setVideoUrl(event.target.value)}
-                  placeholder="Video upload karo ya MP4 ka link likho"
+                  placeholder="Paste video URL here (mp4/webm/mov)"
                 />
               </>
             )}

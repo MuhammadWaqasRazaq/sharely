@@ -5,12 +5,23 @@ import api from "../services/api";
 import { samplePosts, sampleUsers } from "../data/sampleData";
 import { btnChip, chipActive, pageColumn, searchClass } from "../ui";
 
+// Category chips filter posts by keywords in their caption/location.
+const CATEGORIES = [
+  { label: "For You", pattern: null },
+  { label: "Photography", pattern: /photo|camera|shoot|light|golden hour|street|portrait|sunset|sunlit|view|sky|rain/i },
+  { label: "Architecture", pattern: /architecture|building|city|street|corner|cobblestone|lantern|museum|bridge|tower|house/i },
+  { label: "Travel", pattern: /travel|trip|kyoto|hunza|lahore|karachi|coast|cliff|beach|ocean|wave|mountain|city/i },
+  { label: "Design", pattern: /design|sketch|art|draw|studio|creative|interior/i },
+  { label: "Food & Coffee", pattern: /food|coffee|chai|espresso|cafe|breakfast|brunch|lunch|dinner|bakery|friends/i },
+];
+
 // Explore page: upar search, neechay photos ki grid.
 // Search mein naam likho to users bhi milte hain.
 function Explore() {
   const [posts, setPosts] = useState([]);
   const [search, setSearch] = useState("");
   const [foundUsers, setFoundUsers] = useState([]);
+  const [activeCategory, setActiveCategory] = useState("For You");
 
   // Page khulne par explore posts mangta hai, khaali hon to sample dikhata hai.
   useEffect(() => {
@@ -43,6 +54,11 @@ function Explore() {
     }
   }
 
+  const activePattern = CATEGORIES.find((category) => category.label === activeCategory)?.pattern;
+  const visiblePosts = activePattern
+    ? posts.filter((post) => activePattern.test(`${post.caption || ""} ${post.location || ""}`))
+    : posts;
+
   const overlays =
     "pointer-events-none absolute inset-x-0 bottom-0 z-[1] bg-gradient-to-t from-[rgba(20,5,40,0.65)] to-transparent px-3.5 pb-3 pt-[26px] text-[13px] font-extrabold text-white opacity-0 transition-opacity group-hover:opacity-100 max-md:px-2 max-md:pb-2 max-md:pt-5 max-md:text-[11px] max-md:opacity-100";
 
@@ -57,12 +73,18 @@ function Explore() {
         />
 
         <div className="my-[18px] flex flex-wrap gap-2.5 max-md:my-3.5 max-md:gap-2">
-          <span className={`${btnChip} ${chipActive}`}>For You</span>
-          <span className={btnChip}>Photography</span>
-          <span className={btnChip}>Architecture</span>
-          <span className={btnChip}>Travel</span>
-          <span className={btnChip}>Design</span>
-          <span className={btnChip}>Food &amp; Coffee</span>
+          {CATEGORIES.map((category) => (
+            <button
+              key={category.label}
+              type="button"
+              className={`${btnChip} cursor-pointer ${
+                activeCategory === category.label ? chipActive : ""
+              }`}
+              onClick={() => setActiveCategory(category.label)}
+            >
+              {category.label}
+            </button>
+          ))}
         </div>
 
         {foundUsers.length > 0 && (
@@ -85,7 +107,7 @@ function Explore() {
         )}
 
         <div className="grid grid-cols-3 gap-3.5 max-md:gap-2.5 max-[520px]:gap-1.5">
-          {posts.map((post) =>
+          {visiblePosts.map((post) =>
             post.type === "reel" && post.video ? (
               <Link
                 className="group relative block overflow-hidden rounded-[18px] max-md:rounded-[14px] max-[520px]:rounded-[10px]"
@@ -120,18 +142,24 @@ function Explore() {
                 </div>
               </Link>
             ) : (
-              <div
-                className="group relative overflow-hidden rounded-[18px] max-md:rounded-[14px] max-[520px]:rounded-[10px]"
+              <Link
+                className="group relative block overflow-hidden rounded-[18px] max-md:rounded-[14px] max-[520px]:rounded-[10px]"
                 key={post._id}
+                to={"/profile/" + post.user?.username + "?post=" + post._id}
               >
                 <img src={post.imageUrl} alt={post.caption} className="block aspect-square w-full object-cover" />
                 <div className={overlays}>
                   ♥ {post.likes?.length || 0} &nbsp; Comment {post.comments?.length || 0}
                 </div>
-              </div>
+              </Link>
             )
           )}
         </div>
+        {visiblePosts.length === 0 && (
+          <p className="py-8 text-center text-sm text-muted dark:text-night-muted">
+            No posts in this category yet.
+          </p>
+        )}
       </main>
     </AppLayout>
   );

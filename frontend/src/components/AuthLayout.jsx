@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 // Login, Signup, Forgot Password aur Reset Password charon ka same split layout.
 // Bari screen par: left branding + right form. Choti screen par upar-neeche stack.
 function AuthLayout({ description, children }) {
@@ -5,14 +7,18 @@ function AuthLayout({ description, children }) {
     <div className="flex min-h-screen max-lg:flex-col">
       {/* Left: branding */}
       <div className="flex flex-1 flex-col items-center justify-center border-r border-line bg-white px-16 py-12 text-center dark:border-night-line dark:bg-night max-lg:flex-none max-lg:border-b max-lg:border-r-0 max-lg:px-6 max-lg:py-8 max-[520px]:px-[18px] max-[520px]:py-[22px]">
-        <div className="mb-9 flex items-center justify-center gap-2.5 max-lg:mb-[18px]">
+        <Link
+          to="/"
+          className="mb-9 flex cursor-pointer items-center justify-center gap-2.5 max-lg:mb-[18px]"
+          aria-label="Sharely home"
+        >
           <div className="flex h-[38px] w-[38px] flex-none items-center justify-center rounded-[11px] bg-gradient-to-br from-brand to-coral font-display text-[21px] font-extrabold text-white max-[520px]:h-[34px] max-[520px]:w-[34px] max-[520px]:text-[19px]">
             S
           </div>
           <span className="font-display text-2xl font-extrabold tracking-[-0.5px] text-ink dark:text-night-text">
             Sharely
           </span>
-        </div>
+        </Link>
 
         <div className="mx-auto w-full max-w-[560px] text-center">
           <h1 className="mb-3.5 text-[44px] font-bold leading-[1.12] text-ink dark:text-night-text max-lg:text-[32px] max-[520px]:text-[26px]">

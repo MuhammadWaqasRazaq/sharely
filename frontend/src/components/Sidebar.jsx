@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useRealtime } from "../context/RealtimeContext";
 
@@ -87,13 +87,13 @@ function Sidebar() {
   return (
     <>
       {/* ---------- Desktop + tablet sidebar ---------- */}
-      <aside className="sticky top-0 hidden h-screen w-[260px] flex-none flex-col border-r border-line bg-white px-[22px] py-7 dark:border-night-line dark:bg-night md:flex max-lg:w-[78px] max-lg:items-center max-lg:px-2.5 max-lg:py-6">
-        <div className="flex items-center gap-2.5">
+      <aside className="sticky top-0 hidden h-screen w-[260px] flex-none flex-col bg-white px-[22px] py-7 after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-gradient-to-b after:from-transparent after:via-[#e7e0f7] after:to-transparent dark:bg-night dark:after:via-[#2e2850] md:flex max-lg:w-[78px] max-lg:items-center max-lg:px-2.5 max-lg:py-6">
+        <Link to="/" className="relative z-10 flex cursor-pointer items-center gap-2.5" aria-label="Sharely home">
           <div className="flex h-[38px] w-[38px] flex-none items-center justify-center rounded-[11px] bg-gradient-to-br from-brand to-coral font-display text-[21px] font-extrabold text-white">
             S
           </div>
           <span className="font-display text-2xl font-extrabold tracking-[-0.5px] max-lg:hidden">Sharely</span>
-        </div>
+        </Link>
 
         <nav className="mt-9 flex flex-col gap-1.5 max-lg:mt-7 max-lg:w-full max-lg:gap-2">
           {navItems.map((item) => (
@@ -154,10 +154,10 @@ function Sidebar() {
 
       {/* ---------- Mobile top bar: logo + hamburger ---------- */}
       <header className="fixed inset-x-0 top-0 z-[90] flex h-14 items-center justify-between border-b border-line bg-white px-4 shadow-[0_4px_18px_rgba(17,24,39,0.04)] dark:border-night-line dark:bg-night-card md:hidden">
-        <div className="flex items-center gap-2.5">
+        <Link to="/" className="relative z-10 flex cursor-pointer items-center gap-2.5" aria-label="Sharely home">
           <div className={logoTile}>S</div>
           <span className="font-display text-lg font-extrabold tracking-[-0.3px]">Sharely</span>
-        </div>
+        </Link>
         <button
           type="button"
           onClick={() => setMenuOpen(true)}
@@ -188,10 +188,15 @@ function Sidebar() {
         aria-hidden={!menuOpen}
       >
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
+          <Link
+            to="/"
+            onClick={() => setMenuOpen(false)}
+            className="relative z-10 flex cursor-pointer items-center gap-2.5"
+            aria-label="Sharely home"
+          >
             <div className={logoTile}>S</div>
-            <span className="font-display text-lg font-extrabold">Menu</span>
-          </div>
+            <span className="font-display text-lg font-extrabold">Sharely</span>
+          </Link>
           <button
             type="button"
             onClick={() => setMenuOpen(false)}

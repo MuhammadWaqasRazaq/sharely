@@ -2,16 +2,11 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import api from "../services/api";
-import { sampleUsers } from "../data/sampleData";
+import { useRealtime } from "../context/RealtimeContext";
 import { pageColumn } from "../ui";
 
-// Notifications page: likes, comments, follows aur follow requests.
-// Follow request yahin se accept ya delete hoti hai.
-const sampleNotifications = [
-  { _id: "n1", type: "follow", text: "ne tumhein follow kiya", fromUser: sampleUsers[1] },
-  { _id: "n2", type: "like", text: "ne tumhari post like ki", fromUser: sampleUsers[2] },
-  { _id: "n3", type: "comment", text: "ne tumhari post par comment kiya", fromUser: sampleUsers[3] },
-];
+// Notifications page: likes, comments, follows and follow requests.
+// Follow requests are accepted or deleted from here.
 
 const peopleCard =
   "mb-[22px] rounded-3xl border border-line bg-white p-5 shadow-card dark:border-night-line dark:bg-night-card max-[520px]:rounded-[18px] max-[520px]:p-3.5";
@@ -20,19 +15,21 @@ const peopleRow = "flex flex-wrap items-center gap-3 py-[11px] text-ink dark:tex
 function Notifications() {
   const [notifications, setNotifications] = useState([]);
   const [followRequests, setFollowRequests] = useState([]);
+  const { setUnreadNotifications } = useRealtime();
 
   // Page khulne par notifications mangta hai, khaali hon to sample dikhata hai.
   useEffect(() => {
     async function loadNotifications() {
       try {
         const response = await api.get("/notifications");
-        setNotifications(
-          response.data.notifications.length > 0 ? response.data.notifications : sampleNotifications
-        );
+        setNotifications(response.data.notifications || []);
         setFollowRequests(response.data.followRequests || []);
         await api.put("/notifications/read");
+        // Clear the sidebar badge after the backend has marked everything read.
+        setUnreadNotifications(0);
       } catch (error) {
-        setNotifications(sampleNotifications);
+        setNotifications([]);
+        setFollowRequests([]);
       }
     }
     loadNotifications();
@@ -94,6 +91,11 @@ function Notifications() {
 
         <div className={peopleCard}>
           <b>Today</b>
+          {notifications.length === 0 && (
+            <p className="py-3 text-sm text-muted dark:text-night-muted">
+              No notifications yet.
+            </p>
+          )}
           {notifications.map((notification) => (
             <div className={peopleRow} key={notification._id}>
               <img

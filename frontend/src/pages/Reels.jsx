@@ -63,6 +63,7 @@ function Reels() {
           .filter((reel) => reel.likes?.some((id) => String(id) === String(me?._id)))
           .map((reel) => reel._id)
       );
+      setSavedIds(list.filter((reel) => reel.saved).map((reel) => reel._id));
       setFollowingIds((me?.following || []).map(String));
 
       const startId = searchParams.get("reel");

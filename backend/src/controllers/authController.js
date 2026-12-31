@@ -22,7 +22,7 @@ function sendUser(res, statusCode, user, message, token) {
       bio: user.bio,
       role: user.role,
       isVerified: user.isVerified,
-      followers: user.followers,
+      // `following` is needed by the Reels page to show Follow/Following state.
       following: user.following,
     },
   });

@@ -20,7 +20,7 @@ function PostCard({ post, onDelete }) {
   const { showToast } = useRealtime();
   const [liked, setLiked] = useState(post.likes?.some((id) => String(id) === String(user?._id)));
   const [likeCount, setLikeCount] = useState(post.likes?.length || 0);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState(Boolean(post.saved));
   const [shareCount, setShareCount] = useState(post.shares || 0);
   const [comments, setComments] = useState(post.comments || []);
   const [commentText, setCommentText] = useState("");

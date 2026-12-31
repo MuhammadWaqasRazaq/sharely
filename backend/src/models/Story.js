@@ -21,7 +21,17 @@ const storySchema = new mongoose.Schema(
       default: () => new Date(Date.now() + 24 * 60 * 60 * 1000),
     },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    // Cloudinary public id is internal; the frontend never needs it.
+    toJSON: {
+      transform: (doc, ret) => {
+        delete ret.imagePublicId;
+        delete ret.__v;
+        return ret;
+      },
+    },
+  }
 );
 
 const Story = mongoose.model("Story", storySchema);

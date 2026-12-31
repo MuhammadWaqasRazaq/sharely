@@ -63,19 +63,33 @@ function StoriesBar() {
 
   // Story dekhne ke baad ring gray karne ke liye local halat badal do.
   function markSeen(userId, storyId) {
+    if (!me?._id || String(userId) === String(me._id)) return;
     setGroups((oldGroups) =>
       oldGroups.map((group) => {
         if (String(group.user._id) !== String(userId)) return group;
-        const stories = group.stories.map((story) =>
-          String(story._id) === String(storyId)
-            ? { ...story, viewers: [...(story.viewers || []), me?._id] }
-            : story
-        );
+        const stories = group.stories.map((story) => {
+          if (String(story._id) !== String(storyId)) return story;
+          const viewers = story.viewers || [];
+          if (viewers.some((id) => String(id) === String(me._id))) return story;
+          return { ...story, viewers: [...viewers, me._id] };
+        });
         const hasUnseen = stories.some(
           (story) => !(story.viewers || []).some((id) => String(id) === String(me?._id))
         );
         return { ...group, stories, hasUnseen };
       })
+    );
+  }
+
+  // Remove a deleted story from the local bar so its ring updates immediately.
+  function handleStoryDeleted(storyId) {
+    setGroups((oldGroups) =>
+      oldGroups
+        .map((group) => ({
+          ...group,
+          stories: group.stories.filter((story) => String(story._id) !== String(storyId)),
+        }))
+        .filter((group) => group.stories.length > 0)
     );
   }
 
@@ -91,7 +105,11 @@ function StoriesBar() {
         {/* Mera ring: story hai to click par khulegi, + dabao to nayi lagegi */}
         <div className="flex-none text-center">
           <div
-            className={ringClass(Boolean(myGroup))}
+            className={
+              myGroup
+                ? ringClass(true)
+                : "relative h-[66px] w-[66px] rounded-full max-md:h-[58px] max-md:w-[58px]"
+            }
             onClick={() => myGroup && setViewerIndex(0)}
             style={{ cursor: myGroup ? "pointer" : "default" }}
           >
@@ -136,6 +154,7 @@ function StoriesBar() {
           startGroupIndex={viewerIndex}
           onClose={() => setViewerIndex(null)}
           onSeen={markSeen}
+          onDeleted={handleStoryDeleted}
         />
       )}
     </>

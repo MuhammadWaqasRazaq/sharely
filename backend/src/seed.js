@@ -98,8 +98,21 @@ async function seedData() {
   usman.following = [bilal._id];
   await Promise.all([ayesha.save(), bilal.save(), fatima.save(), usman.save()]);
 
-  // Demo posts and reels; if posts already exist, they are not created again.
-  const postCount = await Post.countDocuments();
+  // Remove content left behind by deleted demo accounts so orphaned posts
+  // with no user don't show up in Explore/feed.
+  const allUserIds = (await User.find({}).select("_id")).map((user) => user._id);
+  await Post.deleteMany({ user: { $nin: allUserIds } });
+  await Story.deleteMany({ user: { $nin: allUserIds } });
+  await Message.deleteMany({
+    $or: [{ sender: { $nin: allUserIds } }, { receiver: { $nin: allUserIds } }],
+  });
+  await Notification.deleteMany({
+    $or: [{ user: { $nin: allUserIds } }, { fromUser: { $nin: allUserIds } }],
+  });
+
+  // Demo posts and reels: create them if the demo users don't have posts yet.
+  const demoUserIds = [ayesha._id, bilal._id, fatima._id, usman._id];
+  const postCount = await Post.countDocuments({ user: { $in: demoUserIds } });
   if (postCount === 0) {
     await Post.create([
       {

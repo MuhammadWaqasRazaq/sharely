@@ -2,22 +2,31 @@ const User = require("../models/User");
 const Post = require("../models/Post");
 const createNotification = require("../utils/createNotification");
 
-// This helper picks the user's safe information; the password never leaves the server.
-function safeUser(user) {
+// Minimal user info needed to render user cards (search, suggestions, lists).
+function publicUser(user) {
   return {
     _id: user._id,
     fullName: user.fullName,
     username: user.username,
-    email: user.email,
+    profilePic: user.profilePic,
+    isVerified: user.isVerified,
+  };
+}
+
+// Full profile info needed by the profile page. Email, savedPosts and role
+// are intentionally not included because the profile page doesn't use them.
+function profileUser(user) {
+  return {
+    _id: user._id,
+    fullName: user.fullName,
+    username: user.username,
     profilePic: user.profilePic,
     bio: user.bio,
     website: user.website,
     isPrivate: user.isPrivate,
     isVerified: user.isVerified,
-    role: user.role,
     followers: user.followers,
     following: user.following,
-    savedPosts: user.savedPosts,
   };
 }
 
@@ -29,9 +38,9 @@ async function getSuggestedUsers(req, res) {
       _id: { $ne: req.user._id, $nin: req.user.following },
       isBlocked: false,
     })
-      .select("-password")
+      .select("username fullName profilePic isVerified")
       .limit(5);
-    return res.json({ success: true, users: users.map(safeUser) });
+    return res.json({ success: true, users: users.map(publicUser) });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }
@@ -44,14 +53,14 @@ async function searchUsers(req, res) {
     const query = req.query.q || "";
     const users = await User.find({
       $or: [
-        { username: { $regex: query, $options: "i" } },
+        { username: { $regex: query, $options: "i" } }, // i means case-insensitive // regex is used for partial matches
         { fullName: { $regex: query, $options: "i" } },
       ],
       isBlocked: false,
     })
-      .select("-password")
+      .select("username fullName profilePic isVerified")
       .limit(20);
-    return res.json({ success: true, users: users.map(safeUser) });
+    return res.json({ success: true, users: users.map(publicUser) });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }
@@ -61,14 +70,14 @@ async function searchUsers(req, res) {
 // Returns a user's profile and their posts.
 async function getUserProfile(req, res) {
   try {
-    const user = await User.findOne({ username: req.params.username }).select("-password");
+    const user = await User.findOne({ username: req.params.username }).select(
+      "username fullName profilePic bio website isPrivate isVerified followers following"
+    );
     if (!user) {
       return res.status(404).json({ success: false, message: "User not found" });
     }
-    const posts = await Post.find({ user: user._id })
-      .populate("user", "username fullName profilePic")
-      .sort({ createdAt: -1 });
-    return res.json({ success: true, user: safeUser(user), posts });
+    const posts = await Post.find({ user: user._id }).sort({ createdAt: -1 });
+    return res.json({ success: true, user: profileUser(user), posts });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }
@@ -88,7 +97,7 @@ async function editProfile(req, res) {
     if (isPrivate !== undefined) user.isPrivate = isPrivate;
 
     await user.save();
-    return res.json({ success: true, message: "Profile updated", user: safeUser(user) });
+    return res.json({ success: true, message: "Profile updated", user: profileUser(user) });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }
@@ -163,6 +172,25 @@ async function getFollowList(req, res) {
   }
 }
 
+// GET /api/users/saved
+// Posts and reels the logged-in user has saved (bookmarked).
+async function getSavedPosts(req, res) {
+  try {
+    const me = await User.findById(req.user._id).select("savedPosts");
+    const posts = await Post.find({ _id: { $in: me.savedPosts } })
+      .populate("user", "username fullName profilePic isVerified")
+      .populate("comments.user", "username fullName profilePic")
+      .sort({ createdAt: -1 })
+      .lean();
+    return res.json({
+      success: true,
+      posts: posts.map((post) => ({ ...post, saved: true })),
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Server error: " + error.message });
+  }
+}
+
 // POST /api/users/follow-requests/:id/accept
 // Accepts a follow request from a private account; that person then becomes a follower.
 async function acceptFollowRequest(req, res) {
@@ -204,6 +232,7 @@ module.exports = {
   followUser,
   unfollowUser,
   getFollowList,
+  getSavedPosts,
   acceptFollowRequest,
   deleteFollowRequest,
 };

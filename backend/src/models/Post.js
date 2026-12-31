@@ -38,7 +38,18 @@ const postSchema = new mongoose.Schema(
     shares: { type: Number, default: 0 },
     comments: [commentSchema],
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    // Cloudinary public ids are internal; the frontend never needs them.
+    toJSON: {
+      transform: (doc, ret) => {
+        delete ret.imagePublicId;
+        delete ret.videoPublicId;
+        delete ret.__v;
+        return ret;
+      },
+    },
+  }
 );
 
 // The model creates the "posts" collection in the database.

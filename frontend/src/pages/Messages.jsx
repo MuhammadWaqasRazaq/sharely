@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import api from "../services/api";
 import { uploadImage } from "../services/upload";
@@ -48,6 +49,8 @@ function formatTime(dateValue) {
 function Messages() {
   const { user: me } = useAuth();
   const { onlineUsers, setUnreadMessages } = useRealtime();
+  const [searchParams] = useSearchParams();
+  const targetUsername = searchParams.get("user");
   const [conversations, setConversations] = useState([]);
   const [activeUser, setActiveUser] = useState(null);
   // Mobile par pehle sirf chat list dikhti hai, chat par click karne se window khulti hai.
@@ -78,6 +81,30 @@ function Messages() {
         const list =
           response.data.conversations.length > 0 ? response.data.conversations : sampleConversations;
         setConversations(list);
+
+        // If we came from a profile's "Message" button, open that user's chat.
+        if (targetUsername) {
+          const existing = list.find((chat) => chat.user.username === targetUsername);
+          if (existing) {
+            openChat(existing.user, list);
+            return;
+          }
+          try {
+            const userResponse = await api.get("/users/" + targetUsername);
+            const targetUser = userResponse.data.user;
+            if (targetUser) {
+              setConversations((old) => [
+                { user: targetUser, lastMessage: "", unread: 0 },
+                ...old,
+              ]);
+              openChat(targetUser);
+              return;
+            }
+          } catch (userError) {
+            // Fall through to the default chat.
+          }
+        }
+
         // Bari screen par pehli chat khud khul jati hai, mobile par list hi rehti hai.
         if (list[0] && !isMobile) openChat(list[0].user, list);
       } catch (error) {
@@ -90,7 +117,7 @@ function Messages() {
     }
     loadConversations();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isMobile]);
+  }, [isMobile, targetUsername]);
 
   // Socket ke live events: naya message, typing, seen, delete, reaction.
   useEffect(() => {
@@ -342,7 +369,11 @@ function Messages() {
     <AppLayout>
       <main className="grid min-w-0 flex-1 grid-cols-[340px_1fr] max-lg:grid-cols-[290px_1fr] max-md:block">
         {/* Left: chat list (mobile par jab chat khuli ho to chhup jati hai) */}
-        <div className={`border-r border-line p-7 max-md:border-r-0 max-md:p-5 ${mobileChatOpen ? "max-md:hidden" : ""}`}>
+        <div
+          className={`relative p-7 after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-gradient-to-b after:from-transparent after:via-[#e7e0f7] after:to-transparent dark:after:via-[#2e2850] max-md:p-5 max-md:after:hidden ${
+            mobileChatOpen ? "max-md:hidden" : ""
+          }`}
+        >
           <h2 className="mb-3 text-[28px] font-bold max-md:text-[23px]">Messages</h2>
           <input
             className={chatSearch}
@@ -404,13 +435,13 @@ function Messages() {
 
         {/* Right: khuli chat (mobile par chhupi rehti hai jab tak chat na khule) */}
         <div
-          className={`flex min-h-screen min-w-0 flex-1 flex-col max-md:h-[calc(100dvh-118px)] max-md:min-h-0 ${
+          className={`relative flex min-h-screen min-w-0 flex-1 flex-col after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-gradient-to-b after:from-transparent after:via-[#e7e0f7] after:to-transparent dark:after:via-[#2e2850] max-md:h-[calc(100dvh-118px)] max-md:min-h-0 max-md:after:hidden ${
             mobileChatOpen ? "" : "max-md:hidden"
           }`}
         >
           {activeUser && (
             <>
-              <div className="flex items-center gap-3 border-b border-line px-6 py-[18px] max-md:px-3.5 max-md:py-3">
+              <div className="flex items-center gap-3 bg-gradient-to-b from-white to-surface/40 px-6 py-[18px] max-md:px-3.5 max-md:py-3 dark:from-night-card dark:to-night-card/40">
                 <button
                   type="button"
                   className="hidden h-[38px] w-[38px] flex-none items-center justify-center rounded-full border border-line bg-surface text-[19px] font-extrabold text-ink dark:border-night-line dark:bg-night-surface dark:text-night-text max-md:inline-flex"
@@ -439,7 +470,7 @@ function Messages() {
                 </div>
               </div>
 
-              <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto p-6 max-md:p-3.5">
+              <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto bg-gradient-to-b from-surface/30 to-transparent p-6 max-md:p-3.5">
                 {messages.map((message) => (
                   <div
                     key={message._id}
@@ -547,7 +578,7 @@ function Messages() {
               )}
 
               <form
-                className="flex items-center gap-3 border-t border-line px-6 py-[18px] max-md:gap-2 max-md:px-3 max-md:py-2.5"
+                className="flex items-center gap-3 bg-gradient-to-t from-surface/50 to-transparent px-6 py-[18px] max-md:gap-2 max-md:px-3 max-md:py-2.5"
                 onSubmit={handleSend}
               >
                 <button

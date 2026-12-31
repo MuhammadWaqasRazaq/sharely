@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
+import PostDetailModal from "../components/PostDetailModal";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { samplePosts, sampleUsers } from "../data/sampleData";
@@ -17,6 +18,8 @@ const tabBase = "-mt-px border-t-2 px-1 py-[15px] text-sm font-bold max-[520px]:
 
 function Profile() {
   const { username } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const postParam = searchParams.get("post");
   const { user: me } = useAuth();
   const [profile, setProfile] = useState(null);
   const [posts, setPosts] = useState([]);
@@ -26,8 +29,36 @@ function Profile() {
   const [showFollowList, setShowFollowList] = useState(null);
   const [followUsers, setFollowUsers] = useState([]);
   const [followListLoading, setFollowListLoading] = useState(false);
+  const [selectedPostId, setSelectedPostId] = useState(null);
+  const [savedPosts, setSavedPosts] = useState([]);
+  const [savedLoading, setSavedLoading] = useState(false);
 
   const isMyProfile = !username || username === me?.username;
+
+  // If a post id is in the URL (e.g. coming from an Explore tile), open it.
+  useEffect(() => {
+    if (postParam) setSelectedPostId(postParam);
+  }, [postParam]);
+
+  // Open a post from the profile grid and mirror it in the URL.
+  function openPost(postId) {
+    setSelectedPostId(postId);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set("post", postId);
+      return next;
+    });
+  }
+
+  // Close the post modal and remove ?post from the URL.
+  function closePost() {
+    setSelectedPostId(null);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.delete("post");
+      return next;
+    });
+  }
 
   // Page khulne par profile mangta hai. Backend khaali ho to sample profile dikhta hai.
   useEffect(() => {
@@ -75,6 +106,29 @@ function Profile() {
     };
   }, [showFollowList, profile?.username]);
 
+  // Load my saved posts whenever the Saved tab is opened.
+  useEffect(() => {
+    if (tab !== "saved" || !isMyProfile) return;
+    let cancelled = false;
+
+    async function loadSaved() {
+      setSavedLoading(true);
+      try {
+        const response = await api.get("/users/saved");
+        if (!cancelled) setSavedPosts(response.data.posts || []);
+      } catch (error) {
+        if (!cancelled) setSavedPosts([]);
+      } finally {
+        if (!cancelled) setSavedLoading(false);
+      }
+    }
+
+    loadSaved();
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, isMyProfile]);
+
   // Follow/Unfollow button backend ko bata deta hai.
   // Private account ho to backend request bhejta hai, button "Requested" ban jata hai.
   async function toggleFollow() {
@@ -119,9 +173,12 @@ function Profile() {
     );
   }
 
-  const visiblePosts = posts.filter((post) =>
-    tab === "reels" ? post.type === "reel" : tab === "posts" ? post.type === "post" : true
-  );
+  const visiblePosts =
+    tab === "saved"
+      ? savedPosts
+      : posts.filter((post) =>
+          tab === "reels" ? post.type === "reel" : post.type === "post"
+        );
 
   return (
     <AppLayout>
@@ -151,7 +208,7 @@ function Profile() {
                   <button className={btnPillGradient} onClick={toggleFollow}>
                     {requested ? "Requested" : following ? "Following" : "Follow"}
                   </button>
-                  <Link to="/messages" className={btnPillLight}>Message</Link>
+                  <Link to={"/messages?user=" + profile.username} className={btnPillLight}>Message</Link>
                 </>
               )}
             </div>
@@ -239,12 +296,14 @@ function Profile() {
           >
             Reels
           </button>
-          <button
-            className={`${tabBase} ${tab === "saved" ? "border-brand text-brand" : "border-transparent text-muted dark:text-night-muted"}`}
-            onClick={() => setTab("saved")}
-          >
-            Saved
-          </button>
+          {isMyProfile && (
+            <button
+              className={`${tabBase} ${tab === "saved" ? "border-brand text-brand" : "border-transparent text-muted dark:text-night-muted"}`}
+              onClick={() => setTab("saved")}
+            >
+              Saved
+            </button>
+          )}
         </div>
 
         <div className={profileGrid}>
@@ -262,13 +321,37 @@ function Profile() {
                 </span>
               </Link>
             ) : (
-              <img key={post._id} src={post.imageUrl} alt={post.caption} className={gridImage} />
+              <button
+                key={post._id}
+                type="button"
+                className="block w-full cursor-pointer overflow-hidden rounded-[18px] max-md:rounded-[14px] max-[520px]:rounded-[10px]"
+                onClick={() => openPost(post._id)}
+              >
+                <img src={post.imageUrl} alt={post.caption} className={gridImage} />
+              </button>
             )
           )}
           {visiblePosts.length === 0 && (
-            <p className="text-sm text-muted dark:text-night-muted">Abhi kuch nahi hai yahan.</p>
+            <p className="text-sm text-muted dark:text-night-muted">
+              {tab === "saved"
+                ? savedLoading
+                  ? "Loading saved posts..."
+                  : "No saved posts yet."
+                : "No posts to show."}
+            </p>
           )}
         </div>
+
+        {selectedPostId && (
+          <PostDetailModal
+            postId={selectedPostId}
+            fallbackPost={[...posts, ...savedPosts].find(
+              (post) => String(post._id) === String(selectedPostId)
+            )}
+            profileUser={profile}
+            onClose={closePost}
+          />
+        )}
       </main>
     </AppLayout>
   );

@@ -7,6 +7,7 @@ const {
   followUser,
   unfollowUser,
   getFollowList,
+  getSavedPosts,
   acceptFollowRequest,
   deleteFollowRequest,
 } = require("../controllers/userController");
@@ -106,6 +107,29 @@ router.put("/profile", protect, editProfile);
 
 /**
  * @openapi
+ * /users/saved:
+ *   get:
+ *     tags: [Users]
+ *     summary: Posts and reels saved by the logged-in user
+ *     responses:
+ *       200:
+ *         description: Saved posts
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success: { type: boolean, example: true }
+ *                 posts:
+ *                   type: array
+ *                   items: { $ref: "#/components/schemas/Post" }
+ *       401: { $ref: "#/components/responses/Unauthorized" }
+ *       500: { $ref: "#/components/responses/ServerError" }
+ */
+router.get("/saved", protect, getSavedPosts);
+
+/**
+ * @openapi
  * /users/follow-requests/{id}/accept:
  *   post:
  *     tags: [Users]
@@ -157,6 +181,7 @@ router.delete("/follow-requests/:id", protect, deleteFollowRequest);
  *   get:
  *     tags: [Users]
  *     summary: User's profile and their posts
+ *     description: Returns the user profile once along with their posts. Each post's `user` field is only the user id (not populated), because the profile object is already included in the same response.
  *     parameters:
  *       - $ref: "#/components/parameters/Username"
  *     responses:

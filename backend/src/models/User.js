@@ -39,7 +39,20 @@ const userSchema = new mongoose.Schema(
     isVerified: { type: Boolean, default: false },
     isBlocked: { type: Boolean, default: false },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    // Never expose password/reset fields or internal version in API responses.
+    toJSON: {
+      transform: (doc, ret) => {
+        delete ret.password;
+        delete ret.resetPasswordToken;
+        delete ret.resetPasswordExpire;
+        delete ret.lastResetRequest;
+        delete ret.__v;
+        return ret;
+      },
+    },
+  }
 );
 
 // The model creates the "users" collection in the database from this schema.

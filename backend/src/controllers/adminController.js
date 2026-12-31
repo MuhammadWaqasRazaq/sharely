@@ -51,7 +51,7 @@ async function getAllUsers(req, res) {
         { email: { $regex: search, $options: "i" } },
       ],
     })
-      .select("-password")
+      .select("username fullName profilePic role isBlocked isVerified createdAt")
       .sort({ createdAt: -1 });
     return res.json({ success: true, users });
   } catch (error) {
