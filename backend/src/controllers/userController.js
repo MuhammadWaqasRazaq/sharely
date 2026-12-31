@@ -2,7 +2,7 @@ const User = require("../models/User");
 const Post = require("../models/Post");
 const createNotification = require("../utils/createNotification");
 
-// Yeh helper user ki safe maloomat chunta hai, password kabhi bahar nahi jata.
+// This helper picks the user's safe information; the password never leaves the server.
 function safeUser(user) {
   return {
     _id: user._id,
@@ -22,7 +22,7 @@ function safeUser(user) {
 }
 
 // GET /api/users/suggested
-// Right panel ke liye woh users deta hai jinhein main abhi follow nahi karta.
+// Returns users for the right panel that I am not currently following.
 async function getSuggestedUsers(req, res) {
   try {
     const users = await User.find({
@@ -37,8 +37,8 @@ async function getSuggestedUsers(req, res) {
   }
 }
 
-// GET /api/users/search?q=naam
-// Naam ya username se users dhoondta hai, Explore page ki search ke liye.
+// GET /api/users/search?q=name
+// Searches users by name or username, for the Explore page search.
 async function searchUsers(req, res) {
   try {
     const query = req.query.q || "";
@@ -58,12 +58,12 @@ async function searchUsers(req, res) {
 }
 
 // GET /api/users/:username
-// Kisi user ki profile aur uski posts deta hai.
+// Returns a user's profile and their posts.
 async function getUserProfile(req, res) {
   try {
     const user = await User.findOne({ username: req.params.username }).select("-password");
     if (!user) {
-      return res.status(404).json({ success: false, message: "User nahi mila" });
+      return res.status(404).json({ success: false, message: "User not found" });
     }
     const posts = await Post.find({ user: user._id })
       .populate("user", "username fullName profilePic")
@@ -75,7 +75,7 @@ async function getUserProfile(req, res) {
 }
 
 // PUT /api/users/profile
-// Apni profile edit karta hai: naam, bio, website, photo, private on/off.
+// Edits your own profile: name, bio, website, photo, private on/off.
 async function editProfile(req, res) {
   try {
     const { fullName, bio, website, profilePic, isPrivate } = req.body;
@@ -88,74 +88,74 @@ async function editProfile(req, res) {
     if (isPrivate !== undefined) user.isPrivate = isPrivate;
 
     await user.save();
-    return res.json({ success: true, message: "Profile update ho gayi", user: safeUser(user) });
+    return res.json({ success: true, message: "Profile updated", user: safeUser(user) });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }
 }
 
 // POST /api/users/:id/follow
-// Kisi ko follow karta hai. Agar account private hai to follow ki bajaye
-// request jati hai, jo woh user accept ya delete kar sakta hai.
+// Follows someone. If the account is private, instead of following,
+// a request is sent, which that user can accept or delete.
 async function followUser(req, res) {
   try {
     if (String(req.user._id) === req.params.id) {
-      return res.status(400).json({ success: false, message: "Khud ko follow nahi kar sakte" });
+      return res.status(400).json({ success: false, message: "You cannot follow yourself" });
     }
     const target = await User.findById(req.params.id);
     const me = await User.findById(req.user._id);
-    if (!target) return res.status(404).json({ success: false, message: "User nahi mila" });
+    if (!target) return res.status(404).json({ success: false, message: "User not found" });
     if (me.following.includes(target._id)) {
-      return res.status(400).json({ success: false, message: "Pehle se follow kar rahe ho" });
+      return res.status(400).json({ success: false, message: "You are already following" });
     }
 
     if (target.isPrivate) {
       if (!target.followRequests.includes(me._id)) {
         target.followRequests.push(me._id);
         await target.save();
-        await createNotification(target._id, me._id, "follow_request", null, "ne tumhein follow request bheji");
+        await createNotification(target._id, me._id, "follow_request", null, "sent you a follow request");
       }
-      return res.json({ success: true, message: "Follow request bhej di", requested: true });
+      return res.json({ success: true, message: "Follow request sent", requested: true });
     }
 
     me.following.push(target._id);
     target.followers.push(me._id);
     await me.save();
     await target.save();
-    await createNotification(target._id, me._id, "follow", null, "ne tumhein follow kiya");
-    return res.json({ success: true, message: "Follow kar liya", following: true });
+    await createNotification(target._id, me._id, "follow", null, "followed you");
+    return res.json({ success: true, message: "Followed", following: true });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }
 }
 
 // POST /api/users/:id/unfollow
-// Follow khatam karta hai, dono taraf ki lists se naam hat jata hai.
+// Ends the follow; the name is removed from both lists.
 async function unfollowUser(req, res) {
   try {
     const target = await User.findById(req.params.id);
     const me = await User.findById(req.user._id);
-    if (!target) return res.status(404).json({ success: false, message: "User nahi mila" });
+    if (!target) return res.status(404).json({ success: false, message: "User not found" });
 
     me.following = me.following.filter((id) => String(id) !== String(target._id));
     target.followers = target.followers.filter((id) => String(id) !== String(me._id));
     target.followRequests = target.followRequests.filter((id) => String(id) !== String(me._id));
     await me.save();
     await target.save();
-    return res.json({ success: true, message: "Unfollow kar diya", following: false });
+    return res.json({ success: true, message: "Unfollowed", following: false });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }
 }
 
-// GET /api/users/:username/followers aur /following
-// Dono lists aik hi function se aati hain, type bata deta hai kaun si list chahiye.
+// GET /api/users/:username/followers and /following
+// Both lists come from the same function; the type tells which list is wanted.
 async function getFollowList(req, res) {
   try {
     const user = await User.findOne({ username: req.params.username })
       .populate("followers", "username fullName profilePic isVerified")
       .populate("following", "username fullName profilePic isVerified");
-    if (!user) return res.status(404).json({ success: false, message: "User nahi mila" });
+    if (!user) return res.status(404).json({ success: false, message: "User not found" });
     const list = req.params.type === "followers" ? user.followers : user.following;
     return res.json({ success: true, users: list });
   } catch (error) {
@@ -164,33 +164,33 @@ async function getFollowList(req, res) {
 }
 
 // POST /api/users/follow-requests/:id/accept
-// Private account wali follow request accept karta hai, phir woh follower ban jata hai.
+// Accepts a follow request from a private account; that person then becomes a follower.
 async function acceptFollowRequest(req, res) {
   try {
     const me = await User.findById(req.user._id);
     const requester = await User.findById(req.params.id);
-    if (!requester) return res.status(404).json({ success: false, message: "User nahi mila" });
+    if (!requester) return res.status(404).json({ success: false, message: "User not found" });
 
     me.followRequests = me.followRequests.filter((id) => String(id) !== String(requester._id));
     if (!me.followers.includes(requester._id)) me.followers.push(requester._id);
     if (!requester.following.includes(me._id)) requester.following.push(me._id);
     await me.save();
     await requester.save();
-    await createNotification(requester._id, me._id, "follow", null, "ne tumhari follow request accept ki");
-    return res.json({ success: true, message: "Request accept ho gayi" });
+    await createNotification(requester._id, me._id, "follow", null, "accepted your follow request");
+    return res.json({ success: true, message: "Request accepted" });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }
 }
 
 // DELETE /api/users/follow-requests/:id
-// Follow request delete kar deta hai, follower nahi banta.
+// Deletes the follow request; the person does not become a follower.
 async function deleteFollowRequest(req, res) {
   try {
     const me = await User.findById(req.user._id);
     me.followRequests = me.followRequests.filter((id) => String(id) !== req.params.id);
     await me.save();
-    return res.json({ success: true, message: "Request delete ho gayi" });
+    return res.json({ success: true, message: "Request deleted" });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }

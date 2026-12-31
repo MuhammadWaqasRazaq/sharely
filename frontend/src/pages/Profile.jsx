@@ -24,6 +24,8 @@ function Profile() {
   const [following, setFollowing] = useState(false);
   const [requested, setRequested] = useState(false);
   const [showFollowList, setShowFollowList] = useState(null);
+  const [followUsers, setFollowUsers] = useState([]);
+  const [followListLoading, setFollowListLoading] = useState(false);
 
   const isMyProfile = !username || username === me?.username;
 
@@ -48,6 +50,31 @@ function Profile() {
     if (me) loadProfile();
   }, [username, me]);
 
+  // Fetch the real followers/following list from the backend when it is opened.
+  useEffect(() => {
+    if (!showFollowList || !profile?.username) return;
+    let cancelled = false;
+
+    async function loadFollowList() {
+      setFollowListLoading(true);
+      try {
+        const response = await api.get(
+          "/users/" + profile.username + "/" + showFollowList
+        );
+        if (!cancelled) setFollowUsers(response.data.users || []);
+      } catch (error) {
+        if (!cancelled) setFollowUsers([]);
+      } finally {
+        if (!cancelled) setFollowListLoading(false);
+      }
+    }
+
+    loadFollowList();
+    return () => {
+      cancelled = true;
+    };
+  }, [showFollowList, profile?.username]);
+
   // Follow/Unfollow button backend ko bata deta hai.
   // Private account ho to backend request bhejta hai, button "Requested" ban jata hai.
   async function toggleFollow() {
@@ -55,10 +82,27 @@ function Profile() {
       if (following) {
         await api.post("/users/" + profile._id + "/unfollow");
         setFollowing(false);
+        setProfile((prev) => ({
+          ...prev,
+          followers: (prev.followers || []).filter(
+            (id) => String(id) !== String(me?._id)
+          ),
+        }));
       } else {
         const response = await api.post("/users/" + profile._id + "/follow");
         if (response.data.requested) setRequested(true);
-        else setFollowing(true);
+        else {
+          setFollowing(true);
+          setProfile((prev) => ({
+            ...prev,
+            followers: [
+              ...(prev.followers || []).filter(
+                (id) => String(id) !== String(me?._id)
+              ),
+              me?._id,
+            ],
+          }));
+        }
       }
     } catch (error) {
       setFollowing(!following);
@@ -153,13 +197,25 @@ function Profile() {
                 Close
               </button>
             </div>
-            {sampleUsers.slice(0, 3).map((person) => (
+            {followListLoading && (
+              <p className="py-3 text-sm text-muted dark:text-night-muted">Loading...</p>
+            )}
+            {!followListLoading && followUsers.length === 0 && (
+              <p className="py-3 text-sm text-muted dark:text-night-muted">
+                {showFollowList === "followers" ? "No followers yet." : "Not following anyone yet."}
+              </p>
+            )}
+            {!followListLoading && followUsers.map((person) => (
               <Link
                 key={person._id}
                 to={"/profile/" + person.username}
                 className="flex flex-wrap items-center gap-3 py-[11px] text-ink dark:text-night-text"
               >
-                <img src={person.profilePic} alt={person.username} className="h-11 w-11 rounded-full object-cover" />
+                <img
+                  src={person.profilePic || "/images/image_1.jpg"}
+                  alt={person.username}
+                  className="h-11 w-11 rounded-full object-cover"
+                />
                 <div>
                   <div className="text-[14.5px] font-extrabold">{person.username}</div>
                   <div className="text-[12.5px] text-[#9ca3af]">{person.fullName}</div>

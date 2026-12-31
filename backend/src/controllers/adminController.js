@@ -4,11 +4,11 @@ const Report = require("../models/Report");
 const Setting = require("../models/Setting");
 const { deleteFromCloudinary } = require("../config/cloudinary");
 
-// Yeh saare functions sirf admin ke liye hain.
-// Routes mein protect + adminOnly middleware pehle hi check kar leta hai.
+// All of these functions are for admins only.
+// The routes already check protect + adminOnly middleware first.
 
 // GET /api/admin/overview
-// Dashboard ke upar walay numbers: total users, posts, reels aur open reports.
+// Top dashboard numbers: total users, posts, reels, and open reports.
 async function getOverview(req, res) {
   try {
     const totalUsers = await User.countDocuments();
@@ -17,7 +17,7 @@ async function getOverview(req, res) {
     const openReports = await Report.countDocuments({ status: "open" });
     const blockedUsers = await User.countDocuments({ isBlocked: true });
 
-    // Aakhri 7 din mein roz kitne naye users aaye, growth chart ke liye.
+    // How many new users signed up each day over the last 7 days, for the growth chart.
     const growth = [];
     for (let i = 6; i >= 0; i--) {
       const dayStart = new Date();
@@ -39,8 +39,8 @@ async function getOverview(req, res) {
   }
 }
 
-// GET /api/admin/users?search=naam
-// Saare users ki list, search ke saath. Password kabhi nahi bhejte.
+// GET /api/admin/users?search=name
+// List of all users, with search. Never sends passwords.
 async function getAllUsers(req, res) {
   try {
     const search = req.query.search || "";
@@ -60,16 +60,16 @@ async function getAllUsers(req, res) {
 }
 
 // PUT /api/admin/users/:id/block
-// User ko block ya unblock karta hai. Blocked user login nahi kar sakta.
+// Blocks or unblocks a user. A blocked user cannot log in.
 async function toggleBlockUser(req, res) {
   try {
     const user = await User.findById(req.params.id);
-    if (!user) return res.status(404).json({ success: false, message: "User nahi mila" });
+    if (!user) return res.status(404).json({ success: false, message: "User not found" });
     user.isBlocked = !user.isBlocked;
     await user.save();
     return res.json({
       success: true,
-      message: user.isBlocked ? "User block ho gaya" : "User unblock ho gaya",
+      message: user.isBlocked ? "User blocked" : "User unblocked",
       isBlocked: user.isBlocked,
     });
   } catch (error) {
@@ -78,16 +78,16 @@ async function toggleBlockUser(req, res) {
 }
 
 // PUT /api/admin/users/:id/verify
-// User ko verified badge deta ya hatata hai.
+// Gives or removes a user's verified badge.
 async function toggleVerifyUser(req, res) {
   try {
     const user = await User.findById(req.params.id);
-    if (!user) return res.status(404).json({ success: false, message: "User nahi mila" });
+    if (!user) return res.status(404).json({ success: false, message: "User not found" });
     user.isVerified = !user.isVerified;
     await user.save();
     return res.json({
       success: true,
-      message: user.isVerified ? "User verified ho gaya" : "Verified badge hat gaya",
+      message: user.isVerified ? "User verified" : "Verified badge removed",
       isVerified: user.isVerified,
     });
   } catch (error) {
@@ -96,26 +96,26 @@ async function toggleVerifyUser(req, res) {
 }
 
 // PUT /api/admin/users/:id/role
-// User ko admin banata ya admin se aam user kar deta hai.
+// Makes a user an admin or turns an admin back into a regular user.
 async function toggleAdminRole(req, res) {
   try {
     const user = await User.findById(req.params.id);
-    if (!user) return res.status(404).json({ success: false, message: "User nahi mila" });
+    if (!user) return res.status(404).json({ success: false, message: "User not found" });
     user.role = user.role === "admin" ? "user" : "admin";
     await user.save();
-    return res.json({ success: true, message: "Role badal gaya: " + user.role, role: user.role });
+    return res.json({ success: true, message: "Role changed: " + user.role, role: user.role });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }
 }
 
 // DELETE /api/admin/users/:id
-// User aur uski saari posts hamesha ke liye delete kar deta hai.
+// Permanently deletes a user and all of their posts.
 async function deleteUser(req, res) {
   try {
     const user = await User.findById(req.params.id);
-    if (!user) return res.status(404).json({ success: false, message: "User nahi mila" });
-    // User ki posts ki Cloudinary files bhi saath saaf karo.
+    if (!user) return res.status(404).json({ success: false, message: "User not found" });
+    // Also clean up the Cloudinary files for the user's posts.
     const userPosts = await Post.find({ user: user._id });
     for (const post of userPosts) {
       await deleteFromCloudinary(post.imagePublicId, "image");
@@ -123,14 +123,14 @@ async function deleteUser(req, res) {
     }
     await Post.deleteMany({ user: user._id });
     await user.deleteOne();
-    return res.json({ success: true, message: "User delete ho gaya" });
+    return res.json({ success: true, message: "User deleted" });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }
 }
 
 // GET /api/admin/content
-// Moderation ke liye saari posts aur reels, nayi se purani.
+// All posts and reels for moderation, newest first.
 async function getAllContent(req, res) {
   try {
     const posts = await Post.find()
@@ -145,36 +145,36 @@ async function getAllContent(req, res) {
 }
 
 // DELETE /api/admin/content/:id
-// Admin kisi ki bhi post ya reel delete kar sakta hai.
+// An admin can delete anyone's post or reel.
 async function deleteContent(req, res) {
   try {
     const post = await Post.findById(req.params.id);
-    if (!post) return res.status(404).json({ success: false, message: "Post nahi mili" });
+    if (!post) return res.status(404).json({ success: false, message: "Post not found" });
     await deleteFromCloudinary(post.imagePublicId, "image");
     await deleteFromCloudinary(post.videoPublicId, "video");
     await post.deleteOne();
-    return res.json({ success: true, message: "Content delete ho gaya" });
+    return res.json({ success: true, message: "Content deleted" });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }
 }
 
 // DELETE /api/admin/content/:id/comments/:commentId
-// Admin kisi post ka koi bhi comment delete kar sakta hai.
+// An admin can delete any comment on a post.
 async function deleteCommentByAdmin(req, res) {
   try {
     const post = await Post.findById(req.params.id);
-    if (!post) return res.status(404).json({ success: false, message: "Post nahi mili" });
+    if (!post) return res.status(404).json({ success: false, message: "Post not found" });
     post.comments = post.comments.filter((c) => String(c._id) !== req.params.commentId);
     await post.save();
-    return res.json({ success: true, message: "Comment delete ho gaya" });
+    return res.json({ success: true, message: "Comment deleted" });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }
 }
 
 // GET /api/admin/reports
-// Saari reports, kis ne ki, kis ke khilaf, aur wajah kya hai.
+// All reports: who filed it, against whom, and what the reason is.
 async function getReports(req, res) {
   try {
     const reports = await Report.find()
@@ -189,25 +189,25 @@ async function getReports(req, res) {
 }
 
 // PUT /api/admin/reports/:id
-// Report ka faisla: resolved (action le liya) ya dismissed (report ghalat thi).
+// The report's outcome: resolved (action taken) or dismissed (report was invalid).
 async function updateReportStatus(req, res) {
   try {
     const { status } = req.body;
     if (!["resolved", "dismissed", "open"].includes(status)) {
-      return res.status(400).json({ success: false, message: "Status ghalat hai" });
+      return res.status(400).json({ success: false, message: "Invalid status" });
     }
     const report = await Report.findById(req.params.id);
-    if (!report) return res.status(404).json({ success: false, message: "Report nahi mili" });
+    if (!report) return res.status(404).json({ success: false, message: "Report not found" });
     report.status = status;
     await report.save();
-    return res.json({ success: true, message: "Report " + status + " ho gayi", report });
+    return res.json({ success: true, message: "Report " + status, report });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }
 }
 
 // GET /api/admin/settings
-// Website ki settings deta hai. Pehli dafa hon to default settings ban jati hain.
+// Returns the website settings. On first run, default settings are created.
 async function getSettings(req, res) {
   try {
     let settings = await Setting.findOne();
@@ -219,7 +219,7 @@ async function getSettings(req, res) {
 }
 
 // PUT /api/admin/settings
-// Admin settings badalta hai: site ka naam, maintenance mode, registration on/off.
+// Admin updates settings: site name, maintenance mode, registration on/off.
 async function updateSettings(req, res) {
   try {
     let settings = await Setting.findOne();
@@ -233,7 +233,7 @@ async function updateSettings(req, res) {
     if (autoModeration !== undefined) settings.autoModeration = autoModeration;
 
     await settings.save();
-    return res.json({ success: true, message: "Settings save ho gayi", settings });
+    return res.json({ success: true, message: "Settings saved", settings });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }

@@ -1,10 +1,10 @@
-// Socket.io wala hissa: yahi real-time ka dil hai.
-// REST API mein frontend poochta hai "kuch naya hai?" aur backend jawab deta hai.
-// Socket mein connection khula rehta hai, to backend khud foran khabar bhej sakta hai:
-// naya message, typing, online/offline, notification, story dekhi gayi.
+// The Socket.io part: this is the heart of real-time.
+// In the REST API, the frontend asks "is there anything new?" and the backend responds.
+// With a socket, the connection stays open, so the backend can push updates immediately:
+// new message, typing, online/offline, notification, story viewed.
 //
-// Har user ka apna "room" hai jiska naam uski user ID hai. Kisi aik user ko
-// khabar bhejni ho to uske room mein emit kar do, uske saare open tabs ko mil jayegi.
+// Each user has their own "room" named after their user ID. To send an update to a
+// user, emit to their room, and all of their open tabs will receive it.
 
 const { Server } = require("socket.io");
 const jwt = require("jsonwebtoken");
@@ -12,32 +12,32 @@ const User = require("./models/User");
 const Message = require("./models/Message");
 const Story = require("./models/Story");
 
-// io yahan rakha hai taake doosri files (notification helper waghera)
-// emitToUser() se kisi user ko live khabar bhej saken.
+// io is stored here so other files (like the notification helper)
+// can send live updates to a user via emitToUser().
 let io = null;
 
-// Kaun kaun online hai: userId -> uske khulay sockets ki tadaad.
-// Tadaad is liye, kyunke aik user ke 2 tabs bhi khulay ho sakte hain.
+// Who is online: userId -> number of open sockets for that user.
+// A count is used because a single user may have 2 tabs open.
 const onlineUsers = new Map();
 
-// Kisi aik user ko live event bhejna. User offline ho to kuch nahi hota,
-// data database mein pehle se save hota hai, woh baad mein REST se le lega.
+// Send a live event to a specific user. If the user is offline, nothing happens;
+// the data is already saved in the database and they will fetch it via REST later.
 function emitToUser(userId, eventName, data) {
   if (io && userId) io.to(String(userId)).emit(eventName, data);
 }
 
-// Yeh user abhi online hai ya nahi.
+// Whether this user is currently online.
 function isUserOnline(userId) {
   return onlineUsers.has(String(userId));
 }
 
-// Saare online users ki IDs ki list (frontend online dot dikhane ke liye).
+// List of all online user IDs (so the frontend can show the online dot).
 function getOnlineUserIds() {
   return Array.from(onlineUsers.keys());
 }
 
-// Cookie wale header se login token nikaalta hai.
-// Browser socket ke saath wahi httpOnly cookie bhejta hai jo login par mili thi.
+// Extracts the login token from the cookie header.
+// The browser sends the same httpOnly cookie with the socket that it received at login.
 function tokenFromCookie(cookieHeader) {
   if (!cookieHeader) return null;
   const parts = cookieHeader.split(";");
@@ -48,53 +48,65 @@ function tokenFromCookie(cookieHeader) {
   return null;
 }
 
-// Socket server shuru karta hai aur saare real-time events sambhalta hai.
-// server.js isay http server de kar aik dafa bulata hai.
+// Extracts the token for a socket: the mobile app sends
+// auth: { token } when connecting, while the browser sends the cookie.
+function tokenFromHandshake(handshake) {
+  const authToken = handshake.auth && handshake.auth.token;
+  if (authToken) return authToken;
+  const authHeader = handshake.headers.authorization;
+  if (authHeader && authHeader.startsWith("Bearer ")) {
+    return authHeader.slice(7).trim();
+  }
+  return tokenFromCookie(handshake.headers.cookie);
+}
+
+// Starts the socket server and handles all real-time events.
+// server.js calls it once with the http server.
 function initSocket(httpServer) {
   io = new Server(httpServer, {
     cors: { origin: process.env.CLIENT_URL, credentials: true },
   });
 
-  // Har naye socket se pehle pehchan check: token sahi hai to hi andar aane do.
-  // Yeh bilkul protect middleware jaisa kaam hai, bas socket ke liye.
+  // Before each new socket, check identity: only allow entry if the token is valid.
+  // This works just like the protect middleware, but for sockets.
   io.use(async (socket, next) => {
     try {
-      const token = tokenFromCookie(socket.handshake.headers.cookie);
-      if (!token) return next(new Error("Pehle login karo"));
+      const token = tokenFromHandshake(socket.handshake);
+      if (!token) return next(new Error("Please login first"));
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
       const user = await User.findById(decoded.userId).select("-password");
-      if (!user || user.isBlocked) return next(new Error("User nahi mila ya block hai"));
+      if (!user || user.isBlocked) return next(new Error("User not found or blocked"));
       socket.user = user;
       next();
     } catch (error) {
-      next(new Error("Token ghalat ya expire ho gaya hai"));
+      next(new Error("Token is invalid or expired"));
     }
   });
 
-  // Jab koi user connect hota hai to yeh chalta hai.
+  // This runs when a user connects.
   io.on("connection", (socket) => {
     const myId = String(socket.user._id);
 
-    // Apne room mein shamil ho jao aur online list mein naam likhwa lo.
+    // Join your own room and register yourself in the online list.
     socket.join(myId);
     onlineUsers.set(myId, (onlineUsers.get(myId) || 0) + 1);
 
-    // Mujhe batao abhi kaun kaun online hai, aur sab ko batao main aa gaya hoon.
+    // Tell me who is online right now, and tell everyone that I have arrived.
     socket.emit("onlineUsers", getOnlineUserIds());
     socket.broadcast.emit("userOnline", myId);
 
-    // Message bhejna: pehle database mein save, phir receiver ko live bhej do,
-    // aur bhejne walay ko ack (tasdeeq) wapis do ke message save ho gaya.
+    // Send message: first save to the database, then push live to the receiver,
+    // and return an ack (confirmation) to the sender that the message was saved.
     socket.on("sendMessage", async (data, ack) => {
       try {
         const { receiverId, text, image, storyImage } = data || {};
         if (!receiverId || (!text && !image)) {
-          if (ack) ack({ success: false, message: "Message ya photo zaroori hai" });
+          if (ack) ack({ success: false, message: "Message or photo is required" });
           return;
         }
         const receiver = await User.findById(receiverId);
         if (!receiver) {
-          if (ack) ack({ success: false, message: "User nahi mila" });
+          if (ack) ack({ success: false, message: "User not found" });
           return;
         }
         const message = await Message.create({
@@ -104,7 +116,7 @@ function initSocket(httpServer) {
           image: image || "",
           storyImage: storyImage || "",
         });
-        // Receiver ki screen par message foran aa jayega, refresh ki zaroorat nahi.
+        // The message appears on the receiver's screen immediately, no refresh needed.
         emitToUser(receiver._id, "newMessage", message);
         if (ack) ack({ success: true, message });
       } catch (error) {
@@ -112,17 +124,17 @@ function initSocket(httpServer) {
       }
     });
 
-    // Typing: jab main likh raha hoon to doosre ko "typing..." dikhao.
+    // Typing: while I am typing, show "typing..." to the other user.
     socket.on("typing", (receiverId) => {
       emitToUser(receiverId, "typing", myId);
     });
 
-    // Likhna band kar diya to "typing..." hata do.
+    // When typing stops, remove the "typing..." indicator.
     socket.on("stopTyping", (receiverId) => {
       emitToUser(receiverId, "stopTyping", myId);
     });
 
-    // Message seen: receiver ne chat parh li, sender ko neelay tick ke liye batao.
+    // Message seen: the receiver has read the chat; tell the sender for the blue tick.
     socket.on("messageSeen", async (otherUserId) => {
       await Message.updateMany(
         { sender: otherUserId, receiver: socket.user._id, isRead: false },
@@ -131,7 +143,7 @@ function initSocket(httpServer) {
       emitToUser(otherUserId, "messageSeen", myId);
     });
 
-    // Story dekhi gayi: viewers mein naam likho aur story walay ko live batao.
+    // Story viewed: add the name to viewers and notify the story owner live.
     socket.on("storyViewed", async (storyId) => {
       try {
         const story = await Story.findById(storyId);
@@ -146,11 +158,11 @@ function initSocket(httpServer) {
           viewers: story.viewers.length,
         });
       } catch (error) {
-        // Story na mile to khamoshi theek hai, yeh sirf live khabar hai.
+        // If the story is not found, staying silent is fine; this is only a live update.
       }
     });
 
-    // Disconnect: tab band ho gaya. Agar koi tab baaki nahi to offline batao.
+    // Disconnect: a tab was closed. If no tabs remain, mark the user offline.
     socket.on("disconnect", () => {
       const count = (onlineUsers.get(myId) || 1) - 1;
       if (count <= 0) {

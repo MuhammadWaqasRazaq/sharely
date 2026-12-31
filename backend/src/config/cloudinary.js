@@ -1,17 +1,17 @@
-// Cloudinary config: photos aur videos internet par rakhne ki service.
-// Asli website par files server ke folder mein nahi rakhi jatin, kyunke
-// server restart honay par woh ur sakti hain. Cloudinary par file mehfooz
-// rehti hai aur uska link (secure_url) har jagah chalta hai.
+// Cloudinary config: a service for storing photos and videos on the internet.
+// In production, files are not kept in the server folder because they can
+// be lost on server restart. With Cloudinary, the file stays safe and
+// its link (secure_url) works everywhere.
 //
-// Credentials backend/.env mein hote hain, code mein kabhi nahi:
+// Credentials live in backend/.env, never in the code:
 //   CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET
-// Yeh cloudinary.com par free account banane se Dashboard par milte hain.
-// Agar teeno na hon to app puranay local tareeqay (backend/uploads) par
-// chalti rehti hai, taake bina credentials bhi seekhna/test ho sake.
+// You get these from the Dashboard after creating a free account at cloudinary.com.
+// If all three are missing, the app keeps working with the older local
+// approach (backend/uploads) so that learning/testing works without credentials.
 
 const { v2: cloudinary } = require("cloudinary");
 
-// Yeh function batata hai ke .env mein teeno Cloudinary values hain ya nahi.
+// This function reports whether all three Cloudinary values are present in .env.
 function isCloudinaryConfigured() {
   return Boolean(
     process.env.CLOUDINARY_CLOUD_NAME &&
@@ -20,7 +20,7 @@ function isCloudinaryConfigured() {
   );
 }
 
-// Agar credentials hain to Cloudinary ko woh de do.
+// If credentials are present, give them to Cloudinary.
 if (isCloudinaryConfigured()) {
   cloudinary.config({
     cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -30,21 +30,21 @@ if (isCloudinaryConfigured()) {
   });
 }
 
-// Server start honay par console mein saaf batao ke konsa mode chal raha hai.
+// On server start, clearly log which mode is active in the console.
 function logStorageMode() {
   if (isCloudinaryConfigured()) {
     console.log("Storage: Cloudinary ON (photos/videos will be uploaded to cloudinary.com )");
   } else {
     console.log(
-      "Storage: LOCAL mode (Cloudinary credentials .env mein nahi hain, files backend/uploads mein jayengi)"
+      "Storage: LOCAL mode (Cloudinary credentials are not set in .env, files will be saved in backend/uploads)"
     );
   }
 }
 
-// Memory mein pari file (buffer) ko Cloudinary par upload karta hai.
-// folder: "sharely/images" ya "sharely/videos"
-// resourceType: photo ke liye "image", reel ke liye "video"
-// Wapis secure_url aur public_id milta hai. public_id delete ke kaam aata hai.
+// Uploads an in-memory file (buffer) to Cloudinary.
+// folder: "sharely/images" or "sharely/videos"
+// resourceType: "image" for photos, "video" for reels
+// Returns secure_url and public_id. public_id is used for deletion.
 function uploadBufferToCloudinary(buffer, folder, resourceType) {
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
@@ -58,8 +58,8 @@ function uploadBufferToCloudinary(buffer, folder, resourceType) {
   });
 }
 
-// Cloudinary se file delete karta hai, maslan post delete honay par.
-// publicId khaali ho ya Cloudinary off ho to kuch nahi karta.
+// Deletes a file from Cloudinary, for example when a post is deleted.
+// If publicId is empty or Cloudinary is off, it does nothing.
 async function deleteFromCloudinary(publicId, resourceType) {
   if (!publicId || !isCloudinaryConfigured()) return;
   try {
@@ -67,9 +67,9 @@ async function deleteFromCloudinary(publicId, resourceType) {
       resource_type: resourceType || "image",
     });
   } catch (error) {
-    // Delete fail ho jaye to post delete phir bhi ho jana chahiye,
-    // is liye ghalti sirf console mein dikhate hain.
-    console.log("Cloudinary delete nahi hua:", error.message);
+    // Even if deletion fails, the post should still be deleted,
+    // so the error is only logged to the console.
+    console.log("Cloudinary delete failed:", error.message);
   }
 }
 

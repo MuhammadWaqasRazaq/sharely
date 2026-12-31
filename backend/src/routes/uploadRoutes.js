@@ -5,15 +5,15 @@ const { protect } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-// Multer ki ghalti (ghalat file type ya file boht bari) ko saaf JSON
-// message mein badalne wala chota helper, warna Express HTML error deta hai.
+// A small helper that turns a Multer error (wrong file type or file too large)
+// into a clean JSON message, otherwise Express returns an HTML error.
 function handleUpload(multerMiddleware) {
   return (req, res, next) => {
     multerMiddleware(req, res, (error) => {
       if (error) {
         const message =
           error.code === "LIMIT_FILE_SIZE"
-            ? "File boht bari hai, limit se choti file bhejo"
+            ? "File is too large, please upload a smaller file"
             : error.message;
         return res.status(400).json({ success: false, message });
       }
@@ -22,15 +22,15 @@ function handleUpload(multerMiddleware) {
   };
 }
 
-// Photo sirf login user upload kar sakta hai.
-// upload.single("image") ka matlab hai: form mein "image" naam ki aik file aayegi.
+// Only a logged-in user can upload a photo.
+// upload.single("image") means the form will contain one file named "image".
 
 /**
  * @openapi
  * /upload:
  *   post:
  *     tags: [Upload]
- *     summary: Photo upload karein (Cloudinary ya local /uploads)
+ *     summary: Upload a photo (Cloudinary or local /uploads)
  *     requestBody:
  *       required: true
  *       content:
@@ -44,7 +44,7 @@ function handleUpload(multerMiddleware) {
  *                 format: binary
  *     responses:
  *       201:
- *         description: Photo upload ho gayi
+ *         description: Photo uploaded
  *         content:
  *           application/json:
  *             schema:
@@ -61,14 +61,14 @@ function handleUpload(multerMiddleware) {
  */
 router.post("/", protect, handleUpload(upload.single("image")), uploadImage);
 
-// Reel ki video: form mein "video" naam ki file, mp4/webm/mov, zyada se zyada 50 MB.
+// Reel video: a file named "video" in the form, mp4/webm/mov, max 50 MB.
 
 /**
  * @openapi
  * /upload/video:
  *   post:
  *     tags: [Upload]
- *     summary: Reel ki video upload karein (mp4/webm/mov, max 50 MB)
+ *     summary: Upload a reel video (mp4/webm/mov, max 50 MB)
  *     requestBody:
  *       required: true
  *       content:
@@ -82,7 +82,7 @@ router.post("/", protect, handleUpload(upload.single("image")), uploadImage);
  *                 format: binary
  *     responses:
  *       201:
- *         description: Video upload ho gayi
+ *         description: Video uploaded
  *         content:
  *           application/json:
  *             schema:

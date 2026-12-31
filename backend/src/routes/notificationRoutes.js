@@ -4,14 +4,14 @@ const { protect } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-// Apni notifications sirf khud dekh sakte ho.
+// You can only view your own notifications.
 
 /**
  * @openapi
  * /notifications:
  *   get:
  *     tags: [Notifications]
- *     summary: Apni latest notifications aur pending follow requests
+ *     summary: Your latest notifications and pending follow requests
  *     responses:
  *       200:
  *         description: Notifications list
@@ -38,10 +38,10 @@ router.get("/", protect, getNotifications);
  * /notifications/read:
  *   put:
  *     tags: [Notifications]
- *     summary: Saari notifications ko read mark karein
+ *     summary: Mark all notifications as read
  *     responses:
  *       200:
- *         description: Sab read mark ho gayi
+ *         description: All marked as read
  *         content:
  *           application/json:
  *             schema: { $ref: "#/components/schemas/SuccessResponse" }

@@ -16,7 +16,7 @@ const router = express.Router();
  * /auth/register:
  *   post:
  *     tags: [Auth]
- *     summary: Naya account banayein (aur login cookie set karein)
+ *     summary: Create a new account (sets login cookie + returns token in response)
  *     security: []
  *     requestBody:
  *       required: true
@@ -32,7 +32,7 @@ const router = express.Router();
  *               password: { type: string, minLength: 6, example: "secret123" }
  *     responses:
  *       201:
- *         description: Account ban gaya, token cookie set
+ *         description: Account created; token set in cookie and also returned in response
  *         content:
  *           application/json:
  *             schema:
@@ -40,6 +40,7 @@ const router = express.Router();
  *               properties:
  *                 success: { type: boolean, example: true }
  *                 message: { type: string }
+ *                 token: { type: string, description: "Mobile app should save this and send it in the Bearer header" }
  *                 user: { $ref: "#/components/schemas/User" }
  *       400: { $ref: "#/components/responses/ValidationError" }
  *       500: { $ref: "#/components/responses/ServerError" }
@@ -51,7 +52,7 @@ router.post("/register", registerUser);
  * /auth/login:
  *   post:
  *     tags: [Auth]
- *     summary: Email aur password se login karein
+ *     summary: Log in with email and password
  *     security: []
  *     requestBody:
  *       required: true
@@ -65,7 +66,7 @@ router.post("/register", registerUser);
  *               password: { type: string, example: "secret123" }
  *     responses:
  *       200:
- *         description: Login ho gaya, token cookie set
+ *         description: Logged in; token set in cookie and also returned in response
  *         content:
  *           application/json:
  *             schema:
@@ -73,10 +74,11 @@ router.post("/register", registerUser);
  *               properties:
  *                 success: { type: boolean, example: true }
  *                 message: { type: string }
+ *                 token: { type: string, description: "Mobile app should save this and send it in the Bearer header" }
  *                 user: { $ref: "#/components/schemas/User" }
  *       400: { $ref: "#/components/responses/ValidationError" }
  *       403:
- *         description: Account blocked hai
+ *         description: Account is blocked
  *         content:
  *           application/json:
  *             schema: { $ref: "#/components/schemas/ErrorResponse" }
@@ -89,11 +91,11 @@ router.post("/login", loginUser);
  * /auth/logout:
  *   post:
  *     tags: [Auth]
- *     summary: Logout karein (token cookie clear)
+ *     summary: Log out (clears token cookie)
  *     security: []
  *     responses:
  *       200:
- *         description: Logout ho gaya
+ *         description: Logged out
  *         content:
  *           application/json:
  *             schema: { $ref: "#/components/schemas/SuccessResponse" }
@@ -105,7 +107,7 @@ router.post("/logout", logoutUser);
  * /auth/me:
  *   get:
  *     tags: [Auth]
- *     summary: Jo user abhi login hai uski maloomat
+ *     summary: Details of the currently logged-in user
  *     responses:
  *       200:
  *         description: Logged-in user
@@ -126,8 +128,8 @@ router.get("/me", protect, getMe);
  * /auth/forgot-password:
  *   post:
  *     tags: [Auth]
- *     summary: Password reset link mangwayein
- *     description: Jawab hamesha generic hota hai taake account existence leak na ho. Development mode mein SMTP configure na ho to response mein devResetUrl bhi aata hai.
+ *     summary: Request a password reset link
+ *     description: The response is always generic so account existence is not leaked. In development mode, if SMTP is not configured, devResetUrl is also included in the response.
  *     security: []
  *     requestBody:
  *       required: true
@@ -148,7 +150,7 @@ router.get("/me", protect, getMe);
  *               properties:
  *                 success: { type: boolean, example: true }
  *                 message: { type: string }
- *                 devResetUrl: { type: string, description: "Sirf development mode mein" }
+ *                 devResetUrl: { type: string, description: "Development mode only" }
  *       400: { $ref: "#/components/responses/ValidationError" }
  *       500: { $ref: "#/components/responses/ServerError" }
  */
@@ -159,13 +161,13 @@ router.post("/forgot-password", forgotPassword);
  * /auth/reset-password/{token}:
  *   put:
  *     tags: [Auth]
- *     summary: Reset token se naya password set karein
+ *     summary: Set a new password using a reset token
  *     security: []
  *     parameters:
  *       - name: token
  *         in: path
  *         required: true
- *         description: Email link wala reset token (15 minute valid)
+ *         description: Reset token from the email link (valid for 15 minutes)
  *         schema: { type: string }
  *     requestBody:
  *       required: true
@@ -178,7 +180,7 @@ router.post("/forgot-password", forgotPassword);
  *               password: { type: string, minLength: 6, example: "newsecret123" }
  *     responses:
  *       200:
- *         description: Password badal gaya, login cookie set
+ *         description: Password changed; login cookie set and token also returned in response
  *         content:
  *           application/json:
  *             schema:
@@ -186,6 +188,7 @@ router.post("/forgot-password", forgotPassword);
  *               properties:
  *                 success: { type: boolean, example: true }
  *                 message: { type: string }
+ *                 token: { type: string, description: "Mobile app should save this and send it in the Bearer header" }
  *                 user: { $ref: "#/components/schemas/User" }
  *       400: { $ref: "#/components/responses/ValidationError" }
  *       403: { $ref: "#/components/responses/Forbidden" }

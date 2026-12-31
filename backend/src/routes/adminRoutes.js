@@ -18,8 +18,8 @@ const { protect, adminOnly } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-// Admin ki har API par do check lagte hain:
-// protect = login hai ya nahi, adminOnly = role admin hai ya nahi.
+// Every admin API goes through two checks:
+// protect = whether the user is logged in, adminOnly = whether the role is admin.
 router.use(protect, adminOnly);
 
 /**
@@ -27,7 +27,7 @@ router.use(protect, adminOnly);
  * /admin/overview:
  *   get:
  *     tags: [Admin]
- *     summary: Dashboard stats aur 7-din ka user growth
+ *     summary: Dashboard stats and 7-day user growth
  *     responses:
  *       200:
  *         description: Overview data
@@ -63,12 +63,12 @@ router.get("/overview", getOverview);
  * /admin/users:
  *   get:
  *     tags: [Admin]
- *     summary: Saare users ki list (search ke saath)
+ *     summary: List of all users (with search)
  *     parameters:
  *       - name: search
  *         in: query
  *         required: false
- *         description: username, fullName ya email mein search
+ *         description: Search by username, fullName, or email
  *         schema: { type: string }
  *     responses:
  *       200:
@@ -93,12 +93,12 @@ router.get("/users", getAllUsers);
  * /admin/users/{id}/block:
  *   put:
  *     tags: [Admin]
- *     summary: User ko block/unblock karein (toggle)
+ *     summary: Block/unblock a user (toggle)
  *     parameters:
  *       - $ref: "#/components/parameters/MongoId"
  *     responses:
  *       200:
- *         description: Block state badal gaya
+ *         description: Block state changed
  *         content:
  *           application/json:
  *             schema:
@@ -119,12 +119,12 @@ router.put("/users/:id/block", toggleBlockUser);
  * /admin/users/{id}/verify:
  *   put:
  *     tags: [Admin]
- *     summary: User ko verified badge dein ya hatayein (toggle)
+ *     summary: Give or remove a user's verified badge (toggle)
  *     parameters:
  *       - $ref: "#/components/parameters/MongoId"
  *     responses:
  *       200:
- *         description: Verified state badal gaya
+ *         description: Verified state changed
  *         content:
  *           application/json:
  *             schema:
@@ -145,12 +145,12 @@ router.put("/users/:id/verify", toggleVerifyUser);
  * /admin/users/{id}/role:
  *   put:
  *     tags: [Admin]
- *     summary: User ka role admin/user toggle karein
+ *     summary: Toggle a user's role between admin/user
  *     parameters:
  *       - $ref: "#/components/parameters/MongoId"
  *     responses:
  *       200:
- *         description: Role badal gaya
+ *         description: Role changed
  *         content:
  *           application/json:
  *             schema:
@@ -171,12 +171,12 @@ router.put("/users/:id/role", toggleAdminRole);
  * /admin/users/{id}:
  *   delete:
  *     tags: [Admin]
- *     summary: User aur uski saari posts delete karein
+ *     summary: Delete a user and all of their posts
  *     parameters:
  *       - $ref: "#/components/parameters/MongoId"
  *     responses:
  *       200:
- *         description: User delete ho gaya
+ *         description: User deleted
  *         content:
  *           application/json:
  *             schema: { $ref: "#/components/schemas/SuccessResponse" }
@@ -192,7 +192,7 @@ router.delete("/users/:id", deleteUser);
  * /admin/content:
  *   get:
  *     tags: [Admin]
- *     summary: Moderation ke liye latest 50 posts/reels
+ *     summary: Latest 50 posts/reels for moderation
  *     responses:
  *       200:
  *         description: Content list
@@ -216,12 +216,12 @@ router.get("/content", getAllContent);
  * /admin/content/{id}:
  *   delete:
  *     tags: [Admin]
- *     summary: Kisi ki bhi post/reel delete karein
+ *     summary: Delete any user's post/reel
  *     parameters:
  *       - $ref: "#/components/parameters/MongoId"
  *     responses:
  *       200:
- *         description: Content delete ho gaya
+ *         description: Content deleted
  *         content:
  *           application/json:
  *             schema: { $ref: "#/components/schemas/SuccessResponse" }
@@ -237,7 +237,7 @@ router.delete("/content/:id", deleteContent);
  * /admin/content/{id}/comments/{commentId}:
  *   delete:
  *     tags: [Admin]
- *     summary: Kisi post ka koi bhi comment delete karein
+ *     summary: Delete any comment on any post
  *     parameters:
  *       - $ref: "#/components/parameters/MongoId"
  *       - name: commentId
@@ -246,7 +246,7 @@ router.delete("/content/:id", deleteContent);
  *         schema: { type: string }
  *     responses:
  *       200:
- *         description: Comment delete ho gaya
+ *         description: Comment deleted
  *         content:
  *           application/json:
  *             schema: { $ref: "#/components/schemas/SuccessResponse" }
@@ -262,7 +262,7 @@ router.delete("/content/:id/comments/:commentId", deleteCommentByAdmin);
  * /admin/reports:
  *   get:
  *     tags: [Admin]
- *     summary: Saari reports (kis ne ki, kis ke khilaf, wajah)
+ *     summary: All reports (who filed them, against whom, and the reason)
  *     responses:
  *       200:
  *         description: Reports list
@@ -286,7 +286,7 @@ router.get("/reports", getReports);
  * /admin/reports/{id}:
  *   put:
  *     tags: [Admin]
- *     summary: Report ka status update karein
+ *     summary: Update a report's status
  *     parameters:
  *       - $ref: "#/components/parameters/MongoId"
  *     requestBody:
@@ -300,7 +300,7 @@ router.get("/reports", getReports);
  *               status: { type: string, enum: [open, resolved, dismissed] }
  *     responses:
  *       200:
- *         description: Report status update ho gaya
+ *         description: Report status updated
  *         content:
  *           application/json:
  *             schema:
@@ -344,7 +344,7 @@ router.get("/settings", getSettings);
  * /admin/settings:
  *   put:
  *     tags: [Admin]
- *     summary: Website settings update karein
+ *     summary: Update website settings
  *     requestBody:
  *       required: true
  *       content:
@@ -359,7 +359,7 @@ router.get("/settings", getSettings);
  *               autoModeration: { type: boolean, example: false }
  *     responses:
  *       200:
- *         description: Settings save ho gayi
+ *         description: Settings saved
  *         content:
  *           application/json:
  *             schema:

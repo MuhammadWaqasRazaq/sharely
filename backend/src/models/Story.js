@@ -1,23 +1,23 @@
 const mongoose = require("mongoose");
 
-// Story model: 24 ghantay wali photo story.
-// expiresAt mein woh time hai jab story khatam hogi. Feed mangne par
-// sirf woh stories aati hain jinka expiresAt abhi guzra nahi, is liye
-// purani story khud hi gayab ho jati hai, alag se delete karne ki zaroorat nahi.
+// Story model: a 24-hour photo story.
+// expiresAt is the time when the story expires. When the feed is fetched,
+// only stories whose expiresAt has not yet passed are returned, so old
+// stories disappear automatically without needing a separate delete.
 const storySchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     image: { type: String, required: true },
-    // Cloudinary wali pehchan, story delete par wahan se bhi delete hoti hai.
+    // Cloudinary identifier; used to delete the file there when the story is deleted.
     imagePublicId: { type: String, default: "" },
     caption: { type: String, default: "", trim: true },
-    // Kin logon ne story dekh li hai, unki IDs. Ring gray karne ke kaam aata hai.
+    // IDs of users who have viewed the story. Used to gray out the ring.
     viewers: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
-    // Kin logon ne story like ki hai.
+    // IDs of users who liked the story.
     likes: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
     expiresAt: {
       type: Date,
-      // Default: abhi se 24 ghantay baad.
+      // Default: 24 hours from now.
       default: () => new Date(Date.now() + 24 * 60 * 60 * 1000),
     },
   },

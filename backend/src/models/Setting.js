@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 
-// Setting model: poori website ki settings aik hi document mein rakhi hain.
-// Admin dashboard se yahi values badli jati hain.
+// Setting model: the entire site's settings are stored in a single document.
+// These values are changed from the admin dashboard.
 const settingSchema = new mongoose.Schema(
   {
     siteName: { type: String, default: "Sharely" },

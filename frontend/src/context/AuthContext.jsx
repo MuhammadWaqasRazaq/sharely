@@ -5,7 +5,7 @@ import api from "../services/api";
 // taake har page ko alag se user dhoondna na paray.
 const AuthContext = createContext(null);
 
-// Yeh component poori app ko lapaitta hai aur user ki halat (state) sambhalta hai.
+// Yeh component poori app ko lapaitta hai aur user ki (state) sambhalta hai.
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);

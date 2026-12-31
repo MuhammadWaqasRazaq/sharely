@@ -14,16 +14,16 @@ const { protect } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-// Saari user APIs ke liye login zaroori hai, is liye har route par protect laga hai.
-// Note: /suggested aur /search ko /:username se pehle rakha hai,
-// warna Express "suggested" ko bhi username samajh lega.
+// Login is required for all user APIs, so protect is applied to every route.
+// Note: /suggested and /search are placed before /:username,
+// otherwise Express would treat "suggested" as a username too.
 
 /**
  * @openapi
  * /users/suggested:
  *   get:
  *     tags: [Users]
- *     summary: Suggested users (jinhein abhi follow nahi karte)
+ *     summary: Suggested users (users you don't follow yet)
  *     responses:
  *       200:
  *         description: Suggested users (max 5)
@@ -46,7 +46,7 @@ router.get("/suggested", protect, getSuggestedUsers);
  * /users/search:
  *   get:
  *     tags: [Users]
- *     summary: Naam ya username se users search karein
+ *     summary: Search users by name or username
  *     parameters:
  *       - name: q
  *         in: query
@@ -75,7 +75,7 @@ router.get("/search", protect, searchUsers);
  * /users/profile:
  *   put:
  *     tags: [Users]
- *     summary: Apni profile edit karein
+ *     summary: Edit your profile
  *     requestBody:
  *       required: true
  *       content:
@@ -86,11 +86,11 @@ router.get("/search", protect, searchUsers);
  *               fullName: { type: string, example: "Ali Ahmed" }
  *               bio: { type: string, example: "Photography lover" }
  *               website: { type: string, example: "https://ali.dev" }
- *               profilePic: { type: string, description: "/api/upload se mila URL", example: "/uploads/123-pic.jpg" }
+ *               profilePic: { type: string, description: "URL returned from /api/upload", example: "/uploads/123-pic.jpg" }
  *               isPrivate: { type: boolean, example: true }
  *     responses:
  *       200:
- *         description: Profile update ho gayi
+ *         description: Profile updated
  *         content:
  *           application/json:
  *             schema:
@@ -109,16 +109,16 @@ router.put("/profile", protect, editProfile);
  * /users/follow-requests/{id}/accept:
  *   post:
  *     tags: [Users]
- *     summary: Follow request accept karein
+ *     summary: Accept a follow request
  *     parameters:
  *       - name: id
  *         in: path
  *         required: true
- *         description: Requester user ka ID
+ *         description: ID of the requesting user
  *         schema: { type: string }
  *     responses:
  *       200:
- *         description: Request accept ho gayi
+ *         description: Request accepted
  *         content:
  *           application/json:
  *             schema: { $ref: "#/components/schemas/SuccessResponse" }
@@ -133,16 +133,16 @@ router.post("/follow-requests/:id/accept", protect, acceptFollowRequest);
  * /users/follow-requests/{id}:
  *   delete:
  *     tags: [Users]
- *     summary: Follow request delete karein
+ *     summary: Delete a follow request
  *     parameters:
  *       - name: id
  *         in: path
  *         required: true
- *         description: Requester user ka ID
+ *         description: ID of the requesting user
  *         schema: { type: string }
  *     responses:
  *       200:
- *         description: Request delete ho gayi
+ *         description: Request deleted
  *         content:
  *           application/json:
  *             schema: { $ref: "#/components/schemas/SuccessResponse" }
@@ -156,7 +156,7 @@ router.delete("/follow-requests/:id", protect, deleteFollowRequest);
  * /users/{username}:
  *   get:
  *     tags: [Users]
- *     summary: User ki profile aur uski posts
+ *     summary: User's profile and their posts
  *     parameters:
  *       - $ref: "#/components/parameters/Username"
  *     responses:
@@ -183,7 +183,7 @@ router.get("/:username", protect, getUserProfile);
  * /users/{username}/{type}:
  *   get:
  *     tags: [Users]
- *     summary: Followers ya following list
+ *     summary: Followers or following list
  *     parameters:
  *       - $ref: "#/components/parameters/Username"
  *       - name: type
@@ -213,12 +213,12 @@ router.get("/:username/:type", protect, getFollowList);
  * /users/{id}/follow:
  *   post:
  *     tags: [Users]
- *     summary: User ko follow karein (private account par follow request)
+ *     summary: Follow a user (sends a follow request for private accounts)
  *     parameters:
  *       - $ref: "#/components/parameters/MongoId"
  *     responses:
  *       200:
- *         description: Follow ya follow request
+ *         description: Follow or follow request
  *         content:
  *           application/json:
  *             schema:
@@ -226,8 +226,8 @@ router.get("/:username/:type", protect, getFollowList);
  *               properties:
  *                 success: { type: boolean, example: true }
  *                 message: { type: string }
- *                 requested: { type: boolean, description: "Private account par true" }
- *                 following: { type: boolean, description: "Public account par true" }
+ *                 requested: { type: boolean, description: "true for private accounts" }
+ *                 following: { type: boolean, description: "true for public accounts" }
  *       400: { $ref: "#/components/responses/ValidationError" }
  *       401: { $ref: "#/components/responses/Unauthorized" }
  *       404: { $ref: "#/components/responses/NotFound" }
@@ -240,12 +240,12 @@ router.post("/:id/follow", protect, followUser);
  * /users/{id}/unfollow:
  *   post:
  *     tags: [Users]
- *     summary: User ko unfollow karein
+ *     summary: Unfollow a user
  *     parameters:
  *       - $ref: "#/components/parameters/MongoId"
  *     responses:
  *       200:
- *         description: Unfollow ho gaya
+ *         description: Unfollowed
  *         content:
  *           application/json:
  *             schema:

@@ -18,16 +18,16 @@ const { protect } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-// Posts ki saari APIs login ke baghair nahi chalti.
-// /feed, /explore, /reels ko /:id se pehle rakha hai taake woh ID na samjhe jayen.
+// All Posts APIs require login.
+// /feed, /explore, and /reels are placed before /:id so they are not treated as an ID.
 
 /**
  * @openapi
  * /posts:
  *   post:
  *     tags: [Posts]
- *     summary: Nayi post ya reel banayein
- *     description: Photo post ke liye imageUrl zaroori hai. Reel (type reel) ke liye video zaroori hai. Files pehle /api/upload ya /api/upload/video se upload karein.
+ *     summary: Create a new post or reel
+ *     description: imageUrl is required for a photo post. video is required for a reel (type reel). Upload files first via /api/upload or /api/upload/video.
  *     requestBody:
  *       required: true
  *       content:
@@ -36,9 +36,9 @@ const router = express.Router();
  *             type: object
  *             properties:
  *               type: { type: string, enum: [post, reel], default: post }
- *               imageUrl: { type: string, description: "Photo post ka URL (ya reel ka thumbnail)", example: "/uploads/123-photo.jpg" }
+ *               imageUrl: { type: string, description: "URL of the photo post (or thumbnail for a reel)", example: "/uploads/123-photo.jpg" }
  *               imagePublicId: { type: string, example: "" }
- *               video: { type: string, description: "Reel ka video URL", example: "/uploads/123-reel.mp4" }
+ *               video: { type: string, description: "URL of the reel video", example: "/uploads/123-reel.mp4" }
  *               videoPublicId: { type: string, example: "" }
  *               thumbnail: { type: string, description: "Reel thumbnail (optional)", example: "/uploads/123-thumb.jpg" }
  *               duration: { type: number, description: "Reel duration in seconds", example: 15 }
@@ -46,7 +46,7 @@ const router = express.Router();
  *               location: { type: string, example: "Lahore" }
  *     responses:
  *       201:
- *         description: Post/reel ban gayi
+ *         description: Post/reel created
  *         content:
  *           application/json:
  *             schema:
@@ -66,7 +66,7 @@ router.post("/", protect, createPost);
  * /posts/feed:
  *   get:
  *     tags: [Posts]
- *     summary: Home feed (apni aur following users ki posts)
+ *     summary: Home feed (your posts and posts from users you follow)
  *     responses:
  *       200:
  *         description: Feed posts
@@ -89,7 +89,7 @@ router.get("/feed", protect, getFeed);
  * /posts/explore:
  *   get:
  *     tags: [Posts]
- *     summary: Explore feed (sab ki latest posts aur reels, max 30)
+ *     summary: Explore feed (latest posts and reels from everyone, max 30)
  *     responses:
  *       200:
  *         description: Explore posts
@@ -112,7 +112,7 @@ router.get("/explore", protect, getExplore);
  * /posts/reels:
  *   get:
  *     tags: [Posts]
- *     summary: Reels feed (sirf video wali reels, max 30)
+ *     summary: Reels feed (video reels only, max 30)
  *     responses:
  *       200:
  *         description: Reels
@@ -135,7 +135,7 @@ router.get("/reels", protect, getReels);
  * /posts/{id}:
  *   get:
  *     tags: [Posts]
- *     summary: Aik post ki poori detail (comments samait)
+ *     summary: Full details of a single post (including comments)
  *     parameters:
  *       - $ref: "#/components/parameters/MongoId"
  *     responses:
@@ -159,7 +159,7 @@ router.get("/:id", protect, getPostById);
  * /posts/{id}/like:
  *   post:
  *     tags: [Posts]
- *     summary: Post like/unlike toggle karein
+ *     summary: Toggle like/unlike on a post
  *     parameters:
  *       - $ref: "#/components/parameters/MongoId"
  *     responses:
@@ -184,7 +184,7 @@ router.post("/:id/like", protect, toggleLike);
  * /posts/{id}/save:
  *   post:
  *     tags: [Posts]
- *     summary: Post ko saved list mein dalen ya nikalen (toggle)
+ *     summary: Add or remove a post from the saved list (toggle)
  *     parameters:
  *       - $ref: "#/components/parameters/MongoId"
  *     responses:
@@ -207,7 +207,7 @@ router.post("/:id/save", protect, toggleSave);
  * /posts/{id}/comments:
  *   post:
  *     tags: [Posts]
- *     summary: Post par comment karein
+ *     summary: Comment on a post
  *     parameters:
  *       - $ref: "#/components/parameters/MongoId"
  *     requestBody:
@@ -221,7 +221,7 @@ router.post("/:id/save", protect, toggleSave);
  *               text: { type: string, example: "Nice photo!" }
  *     responses:
  *       201:
- *         description: Comment ho gaya, updated post
+ *         description: Comment added; returns updated post
  *         content:
  *           application/json:
  *             schema:
@@ -242,7 +242,7 @@ router.post("/:id/comments", protect, addComment);
  * /posts/{id}/comments/{commentId}:
  *   delete:
  *     tags: [Posts]
- *     summary: Comment delete karein (comment owner ya post owner)
+ *     summary: Delete a comment (comment owner or post owner)
  *     parameters:
  *       - $ref: "#/components/parameters/MongoId"
  *       - name: commentId
@@ -251,7 +251,7 @@ router.post("/:id/comments", protect, addComment);
  *         schema: { type: string }
  *     responses:
  *       200:
- *         description: Comment delete ho gaya
+ *         description: Comment deleted
  *         content:
  *           application/json:
  *             schema: { $ref: "#/components/schemas/SuccessResponse" }
@@ -267,7 +267,7 @@ router.delete("/:id/comments/:commentId", protect, deleteComment);
  * /posts/{id}/share:
  *   post:
  *     tags: [Posts]
- *     summary: Post ka share count barhayein
+ *     summary: Increment a post's share count
  *     parameters:
  *       - $ref: "#/components/parameters/MongoId"
  *     responses:
@@ -291,7 +291,7 @@ router.post("/:id/share", protect, sharePost);
  * /posts/{id}/view:
  *   post:
  *     tags: [Posts]
- *     summary: Reel/post ka view count barhayein
+ *     summary: Increment a reel/post's view count
  *     parameters:
  *       - $ref: "#/components/parameters/MongoId"
  *     responses:
@@ -315,7 +315,7 @@ router.post("/:id/view", protect, viewPost);
  * /posts/{id}/comments/{commentId}/like:
  *   post:
  *     tags: [Posts]
- *     summary: Comment like/unlike toggle karein
+ *     summary: Toggle like/unlike on a comment
  *     parameters:
  *       - $ref: "#/components/parameters/MongoId"
  *       - name: commentId
@@ -344,12 +344,12 @@ router.post("/:id/comments/:commentId/like", protect, toggleCommentLike);
  * /posts/{id}:
  *   delete:
  *     tags: [Posts]
- *     summary: Apni post delete karein
+ *     summary: Delete your post
  *     parameters:
  *       - $ref: "#/components/parameters/MongoId"
  *     responses:
  *       200:
- *         description: Post delete ho gayi
+ *         description: Post deleted
  *         content:
  *           application/json:
  *             schema: { $ref: "#/components/schemas/SuccessResponse" }

@@ -8,6 +8,7 @@ require("dotenv").config();
 const connectDB = require("./config/db");
 const { logStorageMode } = require("./config/cloudinary");
 const { initSocket } = require("./socket");
+
 const authRoutes = require("./routes/authRoutes");
 const userRoutes = require("./routes/userRoutes");
 const postRoutes = require("./routes/postRoutes");
@@ -17,28 +18,29 @@ const reportRoutes = require("./routes/reportRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const storyRoutes = require("./routes/storyRoutes");
 const uploadRoutes = require("./routes/uploadRoutes");
+
 const swaggerUi = require("swagger-ui-express");
 const swaggerSpec = require("./config/swagger");
 
 const app = express();
 
-// Socket.io ke liye Express ko aam http server ke andar lapaitna parta hai,
-// kyunke REST requests aur socket connection dono aik hi port par chalte hain.
+// For Socket.io, Express has to be wrapped inside a plain http server,
+// because both REST requests and the socket connection run on the same port.
 const httpServer = http.createServer(app);
 
-// Yeh teen lines har request par chalti hain:
-// cors frontend ko backend se baat karne deta hai,
-// express.json body mein aaya data parhta hai,
-// cookieParser cookie mein para login token parhta hai.
+// These three lines run on every request:
+// cors lets the frontend talk to the backend,
+// express.json reads the data in the request body,
+// cookieParser reads the login token stored in the cookie.
 app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
 app.use(express.json());
 app.use(cookieParser());
 
-// Local mode mein upload ki hui files is folder mein hoti hain, /uploads URL se khulti hain.
-// Cloudinary mode mein files cloudinary.com par hoti hain, yeh folder istemal nahi hota.
+// In local mode, uploaded files live in this folder and are served at the /uploads URL.
+// In Cloudinary mode, files live on cloudinary.com and this folder is not used.
 app.use("/uploads", express.static(path.join(__dirname, "..", "uploads")));
 
-// Routes: /api/auth se shuru honay wali saari requests authRoutes mein jayengi.
+// Routes: all requests starting with /api/auth go to authRoutes.
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/posts", postRoutes);
@@ -64,11 +66,11 @@ app.get("/", (req, res) => {
   res.json({ success: true, message: "Sharely backend is running" });
 });
 
-// Real-time wala hissa shuru karo (message, typing, online, notification).
+// Start the real-time part (messages, typing, online status, notifications).
 initSocket(httpServer);
 
-// Server start karne wala hissa: pehle database, phir port par sunna shuru.
-// Note: app.listen ki bajaye httpServer.listen hai, taake socket bhi chale.
+// Server startup: first the database, then start listening on the port.
+// Note: we use httpServer.listen instead of app.listen so that sockets work too.
 const PORT = process.env.PORT || 5000;
 connectDB().then(() => {
   httpServer.listen(PORT, () => {

@@ -2,8 +2,8 @@ const Message = require("../models/Message");
 const User = require("../models/User");
 const { emitToUser, isUserOnline } = require("../socket");
 
-// Chat list mein aakhri message kaisa dikhega, yeh chota helper banata hai.
-// Photo ho to "Photo", delete ho to wohi likha aata hai.
+// Small helper that decides how the last message looks in the chat list.
+// If it's a photo, show "Photo"; if deleted, show that same text.
 function lastMessagePreview(message) {
   if (message.isDeleted) return "This message was deleted";
   if (message.image && !message.text) return "Photo";
@@ -11,8 +11,8 @@ function lastMessagePreview(message) {
 }
 
 // GET /api/messages/conversations
-// Jin logon se baat hui hai unki list, har aik ka aakhri message,
-// unread count aur online hai ya nahi (green dot ke liye).
+// List of people you've talked to, each with their last message,
+// unread count, and online status (for the green dot).
 async function getConversations(req, res) {
   try {
     const myId = String(req.user._id);
@@ -20,7 +20,7 @@ async function getConversations(req, res) {
       $or: [{ sender: req.user._id }, { receiver: req.user._id }],
     }).sort({ createdAt: -1 });
 
-    // Har doosre user ke liye sirf sab se naya message rakho.
+    // Keep only the newest message for each other user.
     const latestByUser = {};
     const unreadByUser = {};
     for (const message of messages) {
@@ -41,7 +41,7 @@ async function getConversations(req, res) {
         unread: unreadByUser[String(user._id)] || 0,
         isOnline: isUserOnline(user._id),
       }))
-      // Sab se nayi chat sab se upar.
+      // Newest chat at the top.
       .sort((a, b) => new Date(b.lastMessageAt) - new Date(a.lastMessageAt));
     return res.json({ success: true, conversations });
   } catch (error) {
@@ -50,9 +50,9 @@ async function getConversations(req, res) {
 }
 
 // GET /api/messages/:userId
-// Aik user ke saath poori chat purane se naye order mein,
-// aur uske bheje messages parhe hue (read) mark kar deta hai.
-// Sender ko socket se bata bhi deta hai ke seen ho gaya (neelay tick).
+// Full chat with a user in oldest-to-newest order,
+// and marks their sent messages as read.
+// Also notifies the sender over socket that they've been seen (blue tick).
 async function getMessages(req, res) {
   try {
     const messages = await Message.find({
@@ -74,19 +74,19 @@ async function getMessages(req, res) {
 }
 
 // POST /api/messages/:userId
-// Kisi user ko naya message bhejta hai, text ya photo ya dono.
-// Yeh REST wala rasta hai; asal chat socket se jati hai, lekin socket
-// band ho to frontend isi API se bhej deta hai (fallback).
-// Save honay ke baad receiver ko socket se live bhi mil jata hai.
+// Sends a new message to a user, text or photo or both.
+// This is the REST path; the real chat goes over socket, but if the socket
+// is down the frontend sends through this API instead (fallback).
+// After saving, the receiver also gets it live over socket.
 async function sendMessage(req, res) {
   try {
     const { text, image } = req.body;
     if (!text && !image) {
-      return res.status(400).json({ success: false, message: "Message ya photo zaroori hai" });
+      return res.status(400).json({ success: false, message: "Message or photo is required" });
     }
 
     const receiver = await User.findById(req.params.userId);
-    if (!receiver) return res.status(404).json({ success: false, message: "User nahi mila" });
+    if (!receiver) return res.status(404).json({ success: false, message: "User not found" });
 
     const message = await Message.create({
       sender: req.user._id,
@@ -102,7 +102,7 @@ async function sendMessage(req, res) {
 }
 
 // PUT /api/messages/:userId/seen
-// Is user ke saare messages seen mark karta hai aur usay live bata deta hai.
+// Marks all messages from this user as seen and notifies them live.
 async function markSeen(req, res) {
   try {
     await Message.updateMany(
@@ -110,50 +110,50 @@ async function markSeen(req, res) {
       { isRead: true }
     );
     emitToUser(req.params.userId, "messageSeen", String(req.user._id));
-    return res.json({ success: true, message: "Seen mark ho gaya" });
+    return res.json({ success: true, message: "Marked as seen" });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }
 }
 
 // DELETE /api/messages/message/:id
-// Apna bheja message delete karta hai. Document rehta hai lekin
-// text/photo chhup jata hai, dono ki chat mein "deleted" dikhta hai.
-// Doosre user ko live bhi bata deta hai taake uski screen badal jaye.
+// Deletes a message you sent. The document remains but the
+// text/photo is hidden, and both chats show "deleted".
+// Also notifies the other user live so their screen updates.
 async function deleteMessage(req, res) {
   try {
     const message = await Message.findById(req.params.id);
-    if (!message) return res.status(404).json({ success: false, message: "Message nahi mila" });
+    if (!message) return res.status(404).json({ success: false, message: "Message not found" });
     if (String(message.sender) !== String(req.user._id)) {
-      return res.status(403).json({ success: false, message: "Sirf apna message delete kar sakte ho" });
+      return res.status(403).json({ success: false, message: "You can only delete your own message" });
     }
     message.isDeleted = true;
     message.text = "";
     message.image = "";
     await message.save();
     emitToUser(message.receiver, "messageDeleted", String(message._id));
-    return res.json({ success: true, message: "Message delete ho gaya" });
+    return res.json({ success: true, message: "Message deleted" });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }
 }
 
 // POST /api/messages/message/:id/react
-// Message par emoji reaction lagata ya hatata hai (wahi emoji dobara = hat gaya).
-// Doosre user ko live khabar jati hai taake reaction foran dikhe.
+// Adds or removes an emoji reaction on a message (same emoji again = removed).
+// The other user is notified live so the reaction shows up immediately.
 async function reactToMessage(req, res) {
   try {
     const { emoji } = req.body;
-    if (!emoji) return res.status(400).json({ success: false, message: "Emoji zaroori hai" });
+    if (!emoji) return res.status(400).json({ success: false, message: "Emoji is required" });
 
     const message = await Message.findById(req.params.id);
-    if (!message) return res.status(404).json({ success: false, message: "Message nahi mila" });
+    if (!message) return res.status(404).json({ success: false, message: "Message not found" });
 
     const myReaction = message.reactions.find(
       (reaction) => String(reaction.user) === String(req.user._id)
     );
     if (myReaction && myReaction.emoji === emoji) {
-      // Wahi emoji dobara dabaya, reaction hata do.
+      // Same emoji pressed again, remove the reaction.
       message.reactions = message.reactions.filter(
         (reaction) => String(reaction.user) !== String(req.user._id)
       );

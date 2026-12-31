@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 
-// Report model: koi user kisi post ya user ki shikayat kare to yahan save hoti hai.
-// Admin dashboard mein yahi reports dikhti hain aur admin action leta hai.
+// Report model: when a user reports a post or another user, the report is saved here.
+// The admin dashboard displays these reports and the admin takes action.
 const reportSchema = new mongoose.Schema(
   {
     reporter: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },

@@ -1,16 +1,16 @@
 const Report = require("../models/Report");
 
 // POST /api/reports
-// Koi user kisi post ya user ki report karta hai.
-// Report admin dashboard mein jaati hai, admin wahan se action leta hai.
+// A user reports a post or another user.
+// The report goes to the admin dashboard, where the admin takes action.
 async function createReport(req, res) {
   try {
     const { reportedUser, reportedPost, reason } = req.body;
     if (!reason) {
-      return res.status(400).json({ success: false, message: "Report ki wajah likhna zaroori hai" });
+      return res.status(400).json({ success: false, message: "A reason for the report is required" });
     }
     if (!reportedUser && !reportedPost) {
-      return res.status(400).json({ success: false, message: "Batao kis ki report kar rahe ho" });
+      return res.status(400).json({ success: false, message: "Tell us who or what you are reporting" });
     }
     const report = await Report.create({
       reporter: req.user._id,
@@ -18,7 +18,7 @@ async function createReport(req, res) {
       reportedPost: reportedPost || null,
       reason,
     });
-    return res.status(201).json({ success: true, message: "Report bhej di gayi", report });
+    return res.status(201).json({ success: true, message: "Report submitted", report });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }

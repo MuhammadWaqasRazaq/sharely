@@ -4,12 +4,15 @@ const User = require("../models/User");
 const generateToken = require("../utils/generateToken");
 const { sendEmail, isEmailConfigured } = require("../utils/sendEmail");
 
-// Yeh function frontend ko user ki safe maloomat bhejta hai.
-// Password kabhi frontend ko nahi bhejna, is liye yahan alag se chuna hai.
-function sendUser(res, statusCode, user, message) {
+// This function sends the user's safe information to the frontend.
+// Never send the password to the frontend, so it is deliberately excluded here.
+// The token is also included in the response so the mobile app can save it and
+// send it with every request as the "Authorization: Bearer <token>" header.
+function sendUser(res, statusCode, user, message, token) {
   return res.status(statusCode).json({
     success: true,
     message,
+    ...(token ? { token } : {}),
     user: {
       _id: user._id,
       fullName: user.fullName,
@@ -26,26 +29,26 @@ function sendUser(res, statusCode, user, message) {
 }
 
 // POST /api/auth/register
-// Naya account banata hai: pehle check karta hai ke email/username pehle se to nahi,
-// phir password ko hash (chupa hua) karke user save karta hai aur login kar deta hai.
+// Creates a new account: first checks that the email/username doesn't already exist,
+// then hashes the password, saves the user, and logs them in.
 async function registerUser(req, res) {
   try {
     const { fullName, username, email, password } = req.body;
 
     if (!fullName || !username || !email || !password) {
-      return res.status(400).json({ success: false, message: "Saari fields bharna zaroori hai" });
+      return res.status(400).json({ success: false, message: "All fields are required" });
     }
 
     if (password.length < 6) {
-      return res.status(400).json({ success: false, message: "Password kam se kam 6 characters ka ho" });
+      return res.status(400).json({ success: false, message: "Password must be at least 6 characters long" });
     }
 
     const userExists = await User.findOne({ $or: [{ email }, { username }] });
     if (userExists) {
-      return res.status(400).json({ success: false, message: "Email ya username pehle se use ho raha hai" });
+      return res.status(400).json({ success: false, message: "Email or username already exists" });
     }
 
-    // Password ko seedha save nahi karte, bcrypt se hash karte hain.
+    // We don't save the password directly; we hash it with bcrypt.
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const user = await User.create({
@@ -55,95 +58,95 @@ async function registerUser(req, res) {
       password: hashedPassword,
     });
 
-    generateToken(user._id, res);
-    return sendUser(res, 201, user, "Account ban gaya, Sharely mein khush amdeed");
+    const token = generateToken(user._id, res);
+    return sendUser(res, 201, user, "Account created successfully and logged in", token);
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }
 }
 
 // POST /api/auth/login
-// Email aur password check karke user ko login karta hai.
-// Blocked user login nahi kar sakta, yeh admin control ka hissa hai.
+// Checks the email and password and logs the user in.
+// A blocked user cannot log in; this is part of admin control.
 async function loginUser(req, res) {
   try {
     const { email, password } = req.body;
 
     if (!email || !password) {
-      return res.status(400).json({ success: false, message: "Email aur password dono chahiye" });
+      return res.status(400).json({ success: false, message: "Email and password are both required" });
     }
 
     const user = await User.findOne({ email });
     if (!user) {
-      return res.status(400).json({ success: false, message: "Email ya password ghalat hai" });
+      return res.status(400).json({ success: false, message: "Email not found" });
     }
 
     const isPasswordCorrect = await bcrypt.compare(password, user.password);
     if (!isPasswordCorrect) {
-      return res.status(400).json({ success: false, message: "Email ya password ghalat hai" });
+      return res.status(400).json({ success: false, message: "Email or password is incorrect" });
     }
 
     if (user.isBlocked) {
-      return res.status(403).json({ success: false, message: "Tumhara account admin ne block kar diya hai" });
+      return res.status(403).json({ success: false, message: "Your account is blocked" });
     }
 
-    generateToken(user._id, res);
-    return sendUser(res, 200, user, "Login ho gaya");
+    const token = generateToken(user._id, res);
+    return sendUser(res, 200, user, "Login successful", token);
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }
 }
 
 // POST /api/auth/logout
-// Cookie mein para token khatam kar deta hai, is se user logout ho jata hai.
+// Clears the token stored in the cookie, which logs the user out.
 function logoutUser(req, res) {
   res.cookie("token", "", { httpOnly: true, maxAge: 0 });
-  return res.status(200).json({ success: true, message: "Logout ho gaya" });
+  return res.status(200).json({ success: true, message: "Logout successful" });
 }
 
 // GET /api/auth/me
-// Jo user is waqt login hai, uski maloomat bhejta hai.
-// Frontend page refresh par is se pata lagata hai ke user login hai ya nahi.
-// Yeh route protect middleware se guzar kar aata hai, is liye req.user pehle se mojood hai.
+// Sends the information of the currently logged-in user.
+// On page refresh, the frontend uses this to find out whether the user is logged in.
+// This route passes through the protect middleware, so req.user is already available.
 function getMe(req, res) {
   return sendUser(res, 200, req.user, "Logged in user");
 }
 
 // POST /api/auth/forgot-password
-// User apna email ya username deta hai, hum usay password reset ka link bhejte hain.
-// Jawab hamesha aik jaisa (generic) hota hai, chahe account ho ya na ho,
-// taake koi yeh pata na laga sake ke kaun sa email Sharely par registered hai.
+// The user provides their email or username, and we send them a password reset link.
+// The response is always the same (generic), whether the account exists or not,
+// so that nobody can find out which email is registered on Sharely.
 async function forgotPassword(req, res) {
-  // Generic jawab: account ho ya na ho, user ko yahi message milta hai.
+  // Generic response: the user gets this same message whether the account exists or not.
   const genericMessage =
-    "Agar is email/username par account hai to password reset ka link bhej diya gaya hai. Apna inbox check karo.";
+    "if account exists, password reset link sent to your email. if you don't see it, check spam folder or try again after 5 minutes.";
 
   try {
     const { emailOrUsername } = req.body;
     if (!emailOrUsername) {
-      return res.status(400).json({ success: false, message: "Email ya username likhna zaroori hai" });
+      return res.status(400).json({ success: false, message: "Email or username is required" });
     }
 
     const value = String(emailOrUsername).trim().toLowerCase();
     const user = await User.findOne({ $or: [{ email: value }, { username: value }] });
 
-    // Account nahi mila: phir bhi wahi generic jawab, koi hint nahi.
+    // Account not found: still the same generic response, no hint.
     if (!user) {
       return res.status(200).json({ success: true, message: genericMessage });
     }
 
-    // Rate limit: aik user 5 minute mein dobara reset request nahi kar sakta.
-    // Is se koi kisi ke inbox mein baar baar reset emails nahi bhej sakta.
+    // Rate limit: a user cannot make another reset request within 5 minutes.
+    // This prevents someone from repeatedly sending reset emails to another person's inbox.
     const fiveMinutes = 5 * 60 * 1000;
     if (user.lastResetRequest && Date.now() - user.lastResetRequest.getTime() < fiveMinutes) {
       return res.status(200).json({ success: true, message: genericMessage });
     }
 
-    // Asal token random banta hai, yahi link mein jata hai.
+    // The actual token is randomly generated, and this is what goes in the link.
     const resetToken = crypto.randomBytes(32).toString("hex");
 
-    // Database mein asal token nahi, sirf uska SHA-256 hash save hota hai.
-    // Link 15 minute ke liye valid hai, us ke baad expire ho jata hai.
+    // The database stores only the SHA-256 hash of the token, not the actual token.
+    // The link is valid for 15 minutes and expires after that.
     user.resetPasswordToken = crypto.createHash("sha256").update(resetToken).digest("hex");
     user.resetPasswordExpire = Date.now() + 15 * 60 * 1000;
     user.lastResetRequest = Date.now();
@@ -154,18 +157,18 @@ async function forgotPassword(req, res) {
 
     const emailText =
       `Assalam o Alaikum ${user.fullName},\n\n` +
-      `Tum ne Sharely ka password reset karne ki request ki hai.\n` +
-      `Naya password banane ke liye is link par click karo (link sirf 15 minute valid hai):\n\n` +
+      `you have requested to reset your password.\n` +
+      `Click on the link below to create a new password (the link is valid for 15 minutes):\n\n` +
       `${resetUrl}\n\n` +
-      `Agar yeh request tum ne nahi ki to is email ko ignore kar do, tumhara password nahi badlega.`;
+      `If you did not request this, please ignore this email, and your password will remain unchanged.`;
     const emailHtml =
       `<p>Assalam o Alaikum ${user.fullName},</p>` +
-      `<p>Tum ne Sharely ka password reset karne ki request ki hai.</p>` +
-      `<p><a href="${resetUrl}">Naya password banane ke liye yahan click karo</a> (link sirf 15 minute valid hai)</p>` +
-      `<p>Agar yeh request tum ne nahi ki to is email ko ignore kar do, tumhara password nahi badlega.</p>`;
+      `<p>You have requested to reset your password.</p>` +
+      `<p><a href="${resetUrl}">Click here to create a new password</a> (link is valid for 15 minutes)</p>` +
+      `<p>If you did not request this, please ignore this email, and your password will remain unchanged.</p>`;
 
-    // Email bhejne ki koshish karo. Email fail ho jaye to bhi generic jawab hi jata hai,
-    // asal ghalti sirf server console mein dikhti hai.
+    // Try to send the email. Even if the email fails, the generic response is still returned;
+    // the actual error is only shown in the server console.
     let emailSent = false;
     try {
       emailSent = await sendEmail({
@@ -175,16 +178,16 @@ async function forgotPassword(req, res) {
         html: emailHtml,
       });
     } catch (emailError) {
-      console.error("Reset email nahi bheji ja saki:", emailError.message);
+      console.error("Reset email could not be sent:", emailError.message);
     }
 
     const response = { success: true, message: genericMessage };
 
-    // Development mode mein SMTP set na ho to seekhne/test karne ke liye
-    // reset link console par print hota hai aur response mein bhi milta hai.
-    // Production mein yeh kabhi nahi hota, wahan link sirf email mein jata hai.
+    // In development mode, if SMTP is not set, the reset link is printed to the console
+    // and also returned in the response for learning/testing.
+    // This never happens in production; there the link only goes in the email.
     if (!emailSent && !isEmailConfigured() && process.env.NODE_ENV === "development") {
-      console.log("DEV MODE reset link (SMTP set nahi hai):", resetUrl);
+      console.log("DEV MODE reset link (SMTP not set):", resetUrl);
       response.devResetUrl = resetUrl;
     }
 
@@ -195,17 +198,17 @@ async function forgotPassword(req, res) {
 }
 
 // PUT /api/auth/reset-password/:token
-// Email walay link se aaya token check karke naya password set karta hai,
-// phir user ko seedha login bhi kar deta hai (JWT cookie).
+// Verifies the token from the email link, sets a new password,
+// and then logs the user in directly (JWT cookie).
 async function resetPassword(req, res) {
   try {
     const { password } = req.body;
     if (!password || password.length < 6) {
-      return res.status(400).json({ success: false, message: "Password kam se kam 6 characters ka ho" });
+      return res.status(400).json({ success: false, message: "Password must be at least 6 characters long" });
     }
 
-    // Link walay token ka hash banao aur database walay hash se milao.
-    // Saath expiry bhi check hoti hai: link 15 minute se purana ho to nahi chalega.
+    // Hash the token from the link and match it against the hash in the database.
+    // Expiry is also checked: if the link is older than 15 minutes, it won't work.
     const hashedToken = crypto.createHash("sha256").update(req.params.token).digest("hex");
     const user = await User.findOne({
       resetPasswordToken: hashedToken,
@@ -215,24 +218,24 @@ async function resetPassword(req, res) {
     if (!user) {
       return res.status(400).json({
         success: false,
-        message: "Reset link ghalat hai ya expire ho gaya hai. Dobara forgot password se naya link mangwao.",
+        message: "Reset link is invalid or has expired.",
       });
     }
 
     if (user.isBlocked) {
-      return res.status(403).json({ success: false, message: "Tumhara account admin ne block kar diya hai" });
+      return res.status(403).json({ success: false, message: "Your account has been blocked by an administrator." });
     }
 
-    // Naya password bcrypt hash karke save karo, aur token saaf kar do
-    // taake wahi link dobara use na ho sake.
+    // Hash the new password with bcrypt and save it, and clear the token
+    // so that the same link cannot be used again.
     user.password = await bcrypt.hash(password, 10);
     user.resetPasswordToken = "";
     user.resetPasswordExpire = null;
     user.lastResetRequest = null;
     await user.save();
 
-    generateToken(user._id, res);
-    return sendUser(res, 200, user, "Password badal gaya, tum login ho gaye ho");
+    const token = generateToken(user._id, res);
+    return sendUser(res, 200, user, "Password reset successful and logged in", token);
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }

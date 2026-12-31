@@ -1,8 +1,8 @@
 const mongoose = require("mongoose");
 
-// Yeh schema batata hai ke database mein aik user ka data kaisa dikhega.
-// Jo cheezain abhi use nahi ho rahi (followers, bio waghera),
-// woh aane wale features ke liye pehle se rakhi hain.
+// This schema defines how a user's data is stored in the database.
+// Fields not yet in use (followers, bio, etc.) are included in advance
+// for upcoming features.
 const userSchema = new mongoose.Schema(
   {
     fullName: { type: String, required: true, trim: true },
@@ -10,31 +10,31 @@ const userSchema = new mongoose.Schema(
     email: { type: String, required: true, unique: true, trim: true, lowercase: true },
     password: { type: String, required: true, minlength: 6 },
 
-    // Profile wali cheezain
+    // Profile fields
     profilePic: { type: String, default: "" },
     bio: { type: String, default: "" },
     website: { type: String, default: "" },
     isPrivate: { type: Boolean, default: false },
 
-    // Follow / unfollow ke liye: in lists mein doosre users ki IDs hongi
+    // For follow / unfollow: these lists store the IDs of other users
     followers: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
     following: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
 
-    // Private account par aayi hui follow requests (accept/delete ke liye)
+    // Incoming follow requests for private accounts (to accept/delete)
     followRequests: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
 
-    // Save ki hui posts ki IDs
+    // IDs of saved posts
     savedPosts: [{ type: mongoose.Schema.Types.ObjectId, ref: "Post" }],
 
-    // Forgot password ke liye: database mein asal token nahi, sirf uska hash
-    // save hota hai, taake database leak ho jaye to bhi koi reset link na bana sake.
+    // For forgot password: the database stores only the hash of the token,
+    // not the token itself, so a database leak cannot be used to create a reset link.
     resetPasswordToken: { type: String, default: "" },
     resetPasswordExpire: { type: Date, default: null },
-    // Rate limit ke liye: aakhri reset request kab aayi thi
-    // (aik user 5 minute mein dobara request nahi kar sakta).
+    // For rate limiting: when the last reset request was made
+    // (a user cannot request again within 5 minutes).
     lastResetRequest: { type: Date, default: null },
 
-    // Admin dashboard ke liye
+    // For the admin dashboard
     role: { type: String, enum: ["user", "admin"], default: "user" },
     isVerified: { type: Boolean, default: false },
     isBlocked: { type: Boolean, default: false },
@@ -42,7 +42,7 @@ const userSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Model ka matlab hai: is schema se database mein "users" collection banegi.
+// The model creates the "users" collection in the database from this schema.
 const User = mongoose.model("User", userSchema);
 
 module.exports = User;

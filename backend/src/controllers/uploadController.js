@@ -5,11 +5,11 @@ const {
   uploadBufferToCloudinary,
 } = require("../config/cloudinary");
 
-// Yeh helper file ko sahi jagah save karta hai:
-// - Cloudinary credentials hon to cloudinary.com par (folder sharely/images
-//   ya sharely/videos), wapis secure_url aur public_id milta hai.
-// - Na hon to purana local tareeqa: backend/uploads folder mein file,
-//   wapis /uploads/... wala URL, publicId khaali.
+// This helper saves the file in the right place:
+// - If Cloudinary credentials exist, save on cloudinary.com (folder sharely/images
+//   or sharely/videos) and get back secure_url and public_id.
+// - If not, use the old local approach: file in backend/uploads folder,
+//   return an /uploads/... URL with an empty publicId.
 async function saveFile(file, kind) {
   if (isCloudinaryConfigured()) {
     const folder = kind === "video" ? "sharely/videos" : "sharely/images";
@@ -27,18 +27,18 @@ async function saveFile(file, kind) {
 }
 
 // POST /api/upload
-// Aik photo upload karke uska URL wapis deta hai.
-// Frontend pehle yahan photo bhejta hai, URL milta hai, phir wahi URL
-// post, story ya profile photo mein istemal ho jata hai.
+// Uploads a photo and returns its URL.
+// The frontend first sends the photo here, gets the URL, and then that URL
+// is used for a post, story, or profile photo.
 async function uploadImage(req, res) {
   try {
     if (!req.file) {
-      return res.status(400).json({ success: false, message: "Photo bhejna zaroori hai" });
+      return res.status(400).json({ success: false, message: "A photo is required" });
     }
     const saved = await saveFile(req.file, "image");
     return res.status(201).json({
       success: true,
-      message: "Photo upload ho gayi",
+      message: "Photo uploaded",
       url: saved.url,
       publicId: saved.publicId,
       storage: saved.storage,
@@ -49,17 +49,17 @@ async function uploadImage(req, res) {
 }
 
 // POST /api/upload/video
-// Reel ki video upload karke uska URL wapis deta hai.
-// Frontend pehle yahan video bhejta hai, phir URL reel banane mein istemal hota hai.
+// Uploads a reel video and returns its URL.
+// The frontend first sends the video here, then the URL is used to create the reel.
 async function uploadVideoFile(req, res) {
   try {
     if (!req.file) {
-      return res.status(400).json({ success: false, message: "Video bhejna zaroori hai" });
+      return res.status(400).json({ success: false, message: "A video is required" });
     }
     const saved = await saveFile(req.file, "video");
     return res.status(201).json({
       success: true,
-      message: "Video upload ho gayi",
+      message: "Video uploaded",
       url: saved.url,
       publicId: saved.publicId,
       storage: saved.storage,

@@ -2,7 +2,7 @@ const path = require("path");
 const swaggerJSDoc = require("swagger-jsdoc");
 
 // OpenAPI (Swagger) specification.
-// Paths src/routes/*.js ke JSDoc comments se aate hain, schemas yahan define hain.
+// Paths come from the JSDoc comments in src/routes/*.js; schemas are defined here.
 const options = {
   definition: {
     openapi: "3.0.3",
@@ -10,10 +10,11 @@ const options = {
       title: "Sharely API",
       version: "1.0.0",
       description:
-        "Sharely social media app ki REST API (auth, users, posts, reels, stories, messages, notifications, reports, admin).\n\n" +
-        "**Authentication:** Login/register par `token` naam ki httpOnly cookie set hoti hai. " +
-        "Swagger UI mein pehle `/api/auth/login` ya `/api/auth/register` try karein, phir cookie khud hi protected routes par bhej di jayegi.\n\n" +
-        "Real-time events (messages, notifications, typing, online status) Socket.io se chalte hain, is document mein nahi hain.",
+        "REST API for the Sharely social media app (auth, users, posts, reels, stories, messages, notifications, reports, admin).\n\n" +
+        "**Authentication:** Logging in or registering sets an httpOnly cookie named `token`, and `token` is also returned in the response body. " +
+        "Browsers send the cookie automatically; mobile apps should send the `Authorization: Bearer <token>` header. " +
+        "In Swagger UI, first try `/api/auth/login` or `/api/auth/register`, then the cookie will be sent automatically on protected routes.\n\n" +
+        "Real-time events (messages, notifications, typing, online status) run over Socket.io and are not part of this document.",
     },
     servers: [
       { url: "/api", description: "Same origin" },
@@ -25,7 +26,13 @@ const options = {
           type: "apiKey",
           in: "cookie",
           name: "token",
-          description: "JWT token httpOnly cookie mein. Login/register karte hi set ho jata hai.",
+          description: "JWT token stored in an httpOnly cookie. It is set as soon as you log in or register.",
+        },
+        bearerAuth: {
+          type: "http",
+          scheme: "bearer",
+          bearerFormat: "JWT",
+          description: "For mobile apps: send the token from the login/register response in the Authorization header.",
         },
       },
       schemas: {
@@ -179,25 +186,25 @@ const options = {
       },
       responses: {
         Unauthorized: {
-          description: "Login nahi hai ya token galat/expire hai",
+          description: "Not logged in, or the token is invalid/expired",
           content: {
             "application/json": {
               schema: { $ref: "#/components/schemas/ErrorResponse" },
-              example: { success: false, message: "Pehle login karo" },
+              example: { success: false, message: "Please log in first" },
             },
           },
         },
         Forbidden: {
-          description: "Permission nahi hai (admin only ya doosre ki cheez)",
+          description: "No permission (admin only, or someone else's resource)",
           content: {
             "application/json": {
               schema: { $ref: "#/components/schemas/ErrorResponse" },
-              example: { success: false, message: "Yeh sirf admin ke liye hai" },
+              example: { success: false, message: "This is for admins only" },
             },
           },
         },
         NotFound: {
-          description: "Cheez nahi mili",
+          description: "Resource not found",
           content: {
             "application/json": {
               schema: { $ref: "#/components/schemas/ErrorResponse" },
@@ -206,7 +213,7 @@ const options = {
           },
         },
         ValidationError: {
-          description: "Ghalat ya adhoori request",
+          description: "Invalid or incomplete request",
           content: {
             "application/json": {
               schema: { $ref: "#/components/schemas/ErrorResponse" },
@@ -236,12 +243,12 @@ const options = {
           name: "username",
           in: "path",
           required: true,
-          description: "User ka username",
+          description: "The user's username",
           schema: { type: "string", example: "ali" },
         },
       },
     },
-    security: [{ cookieAuth: [] }],
+    security: [{ cookieAuth: [] }, { bearerAuth: [] }],
     tags: [
       { name: "Auth", description: "Register, login, logout, current user, password reset" },
       { name: "Users", description: "Profiles, search, follow/unfollow, follow requests" },
@@ -254,7 +261,7 @@ const options = {
       { name: "Admin", description: "Admin-only moderation and settings" },
     ],
   },
-  // Forward slashes zaroori hain taake glob Windows par bhi chale.
+  // Forward slashes are required so the glob works on Windows too.
   apis: [path.join(__dirname, "..", "routes", "*.js").split(path.sep).join("/")],
 };
 

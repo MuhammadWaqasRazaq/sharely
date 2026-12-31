@@ -11,16 +11,16 @@ const { protect } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-// Messages sirf login user bhej aur parh sakta hai.
-// /message/:id wale routes aik khaas message ke liye hain (delete/react),
-// /:userId wale aik user ke saath poori chat ke liye.
+// Only a logged-in user can send and read messages.
+// The /message/:id routes are for a specific message (delete/react),
+// while the /:userId routes are for the full chat with a user.
 
 /**
  * @openapi
  * /messages/conversations:
  *   get:
  *     tags: [Messages]
- *     summary: Apni saari conversations (aakhri message, unread count, online status)
+ *     summary: All your conversations (last message, unread count, online status)
  *     responses:
  *       200:
  *         description: Conversations list
@@ -50,16 +50,16 @@ router.get("/conversations", protect, getConversations);
  * /messages/{userId}:
  *   get:
  *     tags: [Messages]
- *     summary: Kisi user ke saath poori chat (unke messages seen mark ho jate hain)
+ *     summary: Full chat with a user (their messages are marked as seen)
  *     parameters:
  *       - name: userId
  *         in: path
  *         required: true
- *         description: Doosre user ka ID
+ *         description: ID of the other user
  *         schema: { type: string }
  *     responses:
  *       200:
- *         description: Messages (purane se naye)
+ *         description: Messages (oldest to newest)
  *         content:
  *           application/json:
  *             schema:
@@ -79,13 +79,13 @@ router.get("/:userId", protect, getMessages);
  * /messages/{userId}:
  *   post:
  *     tags: [Messages]
- *     summary: Kisi user ko message bhejein (text, photo, ya dono)
- *     description: REST fallback hai; realtime ke liye Socket.io bhi message deliver karta hai.
+ *     summary: Send a message to a user (text, photo, or both)
+ *     description: REST fallback; Socket.io also delivers messages in realtime.
  *     parameters:
  *       - name: userId
  *         in: path
  *         required: true
- *         description: Receiver ka ID
+ *         description: Receiver's ID
  *         schema: { type: string }
  *     requestBody:
  *       required: true
@@ -94,11 +94,11 @@ router.get("/:userId", protect, getMessages);
  *           schema:
  *             type: object
  *             properties:
- *               text: { type: string, example: "Kya haal hai?" }
+ *               text: { type: string, example: "How are you?" }
  *               image: { type: string, description: "Photo URL (optional)", example: "/uploads/123-pic.jpg" }
  *     responses:
  *       201:
- *         description: Message bhej diya
+ *         description: Message sent
  *         content:
  *           application/json:
  *             schema:
@@ -118,7 +118,7 @@ router.post("/:userId", protect, sendMessage);
  * /messages/{userId}/seen:
  *   put:
  *     tags: [Messages]
- *     summary: Is user ke saare messages seen mark karein
+ *     summary: Mark all messages from this user as seen
  *     parameters:
  *       - name: userId
  *         in: path
@@ -126,7 +126,7 @@ router.post("/:userId", protect, sendMessage);
  *         schema: { type: string }
  *     responses:
  *       200:
- *         description: Seen mark ho gaya
+ *         description: Marked as seen
  *         content:
  *           application/json:
  *             schema: { $ref: "#/components/schemas/SuccessResponse" }
@@ -140,12 +140,12 @@ router.put("/:userId/seen", protect, markSeen);
  * /messages/message/{id}:
  *   delete:
  *     tags: [Messages]
- *     summary: Apna bheja message delete karein (soft delete)
+ *     summary: Delete a message you sent (soft delete)
  *     parameters:
  *       - $ref: "#/components/parameters/MongoId"
  *     responses:
  *       200:
- *         description: Message delete ho gaya
+ *         description: Message deleted
  *         content:
  *           application/json:
  *             schema: { $ref: "#/components/schemas/SuccessResponse" }
@@ -161,8 +161,8 @@ router.delete("/message/:id", protect, deleteMessage);
  * /messages/message/{id}/react:
  *   post:
  *     tags: [Messages]
- *     summary: Message par emoji reaction lagayein/badlein/hataein
- *     description: Wahi emoji dobara bhejne se reaction hat jata hai.
+ *     summary: Add/change/remove an emoji reaction on a message
+ *     description: Sending the same emoji again removes the reaction.
  *     parameters:
  *       - $ref: "#/components/parameters/MongoId"
  *     requestBody:

@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 
-// Notification model: kis user ko, kis ki wajah se, kis type ki khabar mili.
-// type se frontend samajh jata hai ke icon aur text kaisa dikhana hai.
+// Notification model: which user received what type of notification, and from whom.
+// The frontend uses type to decide which icon and text to display.
 const notificationSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },

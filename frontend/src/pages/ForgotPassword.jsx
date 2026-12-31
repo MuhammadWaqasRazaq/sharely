@@ -47,8 +47,7 @@ function ForgotPassword() {
       <form className={authFormClass} onSubmit={handleSubmit}>
         <h2 className={authTitleClass}>Forgot password?</h2>
         <p className={authSubtitleClass}>
-          Apna email ya username likho, hum tumhein naya password banane ka link email kar denge.
-          Link sirf 15 minute valid hoga.
+          Enter your email or username and we'll send you a link to reset your password.
         </p>
 
         {error && <p className={errorBox}>{error}</p>}
@@ -56,8 +55,8 @@ function ForgotPassword() {
 
         {devResetUrl && (
           <p className="my-3 rounded-[14px] bg-[#fff7e6] px-4 py-3 text-sm leading-relaxed text-[#92580a]">
-            Development mode: email setup nahi hai, is liye reset link yahin de diya hai.{" "}
-            <a href={devResetUrl}>Naya password banao</a>
+            Development mode: reset link is available here.{" "}
+            <a href={devResetUrl}>Create a new password</a>
           </p>
         )}
 
@@ -71,12 +70,12 @@ function ForgotPassword() {
           className={authInputClass}
         />
 
-        <button type="submit" className={`${btnGradient} mt-[22px]`} disabled={submitting}>
+        <button type="submit" className={`${btnGradient} mt-5.5`} disabled={submitting}>
           {submitting ? "Bhej rahe hain..." : "Send reset link"}
         </button>
 
-        <p className="mt-[26px] text-center text-sm text-muted dark:text-night-muted">
-          Password yaad aa gaya? <Link to="/login">Log in</Link>
+        <p className="mt-6.5 text-center text-sm text-muted dark:text-night-muted">
+          Password yaad aa gaya hai? <Link to="/login">Log in</Link>
         </p>
       </form>
     </AuthLayout>

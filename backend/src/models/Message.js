@@ -1,8 +1,8 @@
 const mongoose = require("mongoose");
 
-// Message model: aik message kis ne kis ko bheja aur kya bheja.
-// Conversation alag se nahi banayi, do users ke messages mila kar chat ban jati hai.
-// Ab message mein photo (image), reactions aur delete ki halat bhi save hoti hai.
+// Message model: who sent what to whom.
+// Conversations are not stored separately; combining two users' messages forms the chat.
+// A message can also store a photo (image), reactions, and its deleted state.
 const reactionSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
@@ -15,16 +15,16 @@ const messageSchema = new mongoose.Schema(
   {
     sender: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     receiver: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
-    // Text khaali ho sakta hai agar sirf photo bheji ho, is liye required nahi.
+    // Text can be empty when only a photo is sent, so it is not required.
     text: { type: String, default: "", trim: true },
-    // Photo message ke liye upload ki hui photo ka URL, warna khaali.
+    // URL of the uploaded photo for photo messages; empty otherwise.
     image: { type: String, default: "" },
-    // Story reply ho to story ki photo bhi saath dikhane ke liye.
+    // For story replies, to show the story photo alongside the reply.
     storyImage: { type: String, default: "" },
     reactions: [reactionSchema],
     isRead: { type: Boolean, default: false },
-    // Delete karne par document khatam nahi hota, sirf text/photo chhup jata hai
-    // aur chat mein "This message was deleted" dikhta hai, bilkul WhatsApp ki tarah.
+    // Deleting does not remove the document; only the text/photo is hidden
+    // and the chat shows "This message was deleted", just like WhatsApp.
     isDeleted: { type: Boolean, default: false },
   },
   { timestamps: true }

@@ -2,8 +2,8 @@ const Notification = require("../models/Notification");
 const User = require("../models/User");
 
 // GET /api/notifications
-// Meri saari notifications nayi se purani, saath mein follow requests ki list bhi,
-// taake Notifications page aik hi request mein sab dikha sakay.
+// All my notifications newest first, along with the list of follow requests,
+// so the Notifications page can show everything in a single request.
 async function getNotifications(req, res) {
   try {
     const notifications = await Notification.find({ user: req.user._id })
@@ -27,11 +27,11 @@ async function getNotifications(req, res) {
 }
 
 // PUT /api/notifications/read
-// Saari notifications parhi hui mark kar deta hai, badge khatam ho jata hai.
+// Marks all notifications as read, clearing the badge.
 async function markAllRead(req, res) {
   try {
     await Notification.updateMany({ user: req.user._id, isRead: false }, { isRead: true });
-    return res.json({ success: true, message: "Saari notifications parh li gayi" });
+    return res.json({ success: true, message: "All notifications marked as read" });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }

@@ -1,14 +1,14 @@
 const mongoose = require("mongoose");
 
-// Post model: photo post aur reel dono isi mein hain.
-// type bata deta hai ke yeh aam post hai ya reel, is se code simple rehta hai.
-// Comments alag collection ki bajaye post ke andar rakhe hain (embedded),
-// kyunke seekhne ke liye yeh asaan hai: post lao, comments saath mil jate hain.
+// Post model: both photo posts and reels live here.
+// type indicates whether it is a regular post or a reel, which keeps the code simple.
+// Comments are embedded inside the post instead of using a separate collection,
+// because that is simpler to learn from: fetch a post and its comments come along.
 const commentSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     text: { type: String, required: true, trim: true },
-    // Comment par like karne walon ki IDs.
+    // IDs of users who liked the comment.
     likes: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
   },
   { timestamps: true }
@@ -18,30 +18,30 @@ const postSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     type: { type: String, enum: ["post", "reel"], default: "post" },
-    // Photo post ke liye imageUrl, reel ke liye video + thumbnail.
-    // Reel mein imageUrl mein bhi thumbnail hi rakha jata hai taake purani
-    // jaghen (profile grid, admin) bina change ke photo dikha saken.
+    // imageUrl for photo posts; video + thumbnail for reels.
+    // For reels, imageUrl also stores the thumbnail so existing places
+    // (profile grid, admin) can show a photo without changes.
     imageUrl: { type: String, default: "" },
     video: { type: String, default: "" },
     thumbnail: { type: String, default: "" },
-    // Reel kitni dafa dekhi gayi aur kitne seconds ki hai.
+    // How many times the reel was viewed and how many seconds long it is.
     views: { type: Number, default: 0 },
-    // Cloudinary par file ki pehchan, post delete honay par wahan se
-    // bhi delete karne ke kaam aati hai. Local mode mein khaali rehti hai.
+    // Cloudinary file identifier, used to also delete the file there
+    // when the post is deleted. Empty in local mode.
     imagePublicId: { type: String, default: "" },
     videoPublicId: { type: String, default: "" },
     duration: { type: Number, default: 0 },
     caption: { type: String, default: "", trim: true },
     location: { type: String, default: "", trim: true },
     likes: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
-    // Kitni dafa post share hui hai (link copy ya kisi ko bhejna).
+    // How many times the post has been shared (copying a link or sending it to someone).
     shares: { type: Number, default: 0 },
     comments: [commentSchema],
   },
   { timestamps: true }
 );
 
-// Model ka matlab hai: database mein "posts" collection banegi.
+// The model creates the "posts" collection in the database.
 const Post = mongoose.model("Post", postSchema);
 
 module.exports = Post;

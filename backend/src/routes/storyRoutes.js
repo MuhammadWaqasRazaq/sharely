@@ -11,14 +11,14 @@ const { protect } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-// Stories ki saari APIs login ke baghair nahi chalti.
+// None of the story APIs work without logging in.
 
 /**
  * @openapi
  * /stories:
  *   post:
  *     tags: [Stories]
- *     summary: Nayi story banayein (24 ghantay baad khud expire)
+ *     summary: Create a new story (auto-expires after 24 hours)
  *     requestBody:
  *       required: true
  *       content:
@@ -27,12 +27,12 @@ const router = express.Router();
  *             type: object
  *             required: [image]
  *             properties:
- *               image: { type: string, description: "/api/upload se mila URL", example: "/uploads/123-story.jpg" }
+ *               image: { type: string, description: "URL returned from /api/upload", example: "/uploads/123-story.jpg" }
  *               imagePublicId: { type: string, example: "" }
  *               caption: { type: string, example: "Good morning!" }
  *     responses:
  *       201:
- *         description: Story lag gayi
+ *         description: Story posted
  *         content:
  *           application/json:
  *             schema:
@@ -52,7 +52,7 @@ router.post("/", protect, createStory);
  * /stories:
  *   get:
  *     tags: [Stories]
- *     summary: Stories feed (apni aur following users ki active stories, user ke hisaab se grouped)
+ *     summary: Stories feed (active stories from you and users you follow, grouped by user)
  *     responses:
  *       200:
  *         description: Story groups
@@ -82,7 +82,7 @@ router.get("/", protect, getStoriesFeed);
  * /stories/{id}/view:
  *   post:
  *     tags: [Stories]
- *     summary: Story ko viewed mark karein
+ *     summary: Mark a story as viewed
  *     parameters:
  *       - $ref: "#/components/parameters/MongoId"
  *     responses:
@@ -106,7 +106,7 @@ router.post("/:id/view", protect, viewStory);
  * /stories/{id}/like:
  *   post:
  *     tags: [Stories]
- *     summary: Story like/unlike toggle karein
+ *     summary: Toggle like/unlike on a story
  *     parameters:
  *       - $ref: "#/components/parameters/MongoId"
  *     responses:
@@ -131,7 +131,7 @@ router.post("/:id/like", protect, toggleStoryLike);
  * /stories/{id}/reply:
  *   post:
  *     tags: [Stories]
- *     summary: Story ka reply bhejein (story owner ki chat mein message ban kar jata hai)
+ *     summary: Send a reply to a story (becomes a message in the story owner's chat)
  *     parameters:
  *       - $ref: "#/components/parameters/MongoId"
  *     requestBody:
@@ -145,7 +145,7 @@ router.post("/:id/like", protect, toggleStoryLike);
  *               text: { type: string, example: "So pretty!" }
  *     responses:
  *       201:
- *         description: Reply bhej diya
+ *         description: Reply sent
  *         content:
  *           application/json:
  *             schema:
@@ -166,12 +166,12 @@ router.post("/:id/reply", protect, replyToStory);
  * /stories/{id}:
  *   delete:
  *     tags: [Stories]
- *     summary: Apni story delete karein
+ *     summary: Delete your own story
  *     parameters:
  *       - $ref: "#/components/parameters/MongoId"
  *     responses:
  *       200:
- *         description: Story delete ho gayi
+ *         description: Story deleted
  *         content:
  *           application/json:
  *             schema: { $ref: "#/components/schemas/SuccessResponse" }

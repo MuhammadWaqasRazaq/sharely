@@ -177,6 +177,28 @@ Admin (protect + adminOnly)
   PUT    /api/admin/settings
 ```
 
+## Mobile app ke liye token authentication
+
+Browser cookie use karta hai, lekin mobile app cookie nahi rakhti. Is liye
+`POST /api/auth/register`, `POST /api/auth/login` aur `PUT /api/auth/reset-password/:token`
+ke response mein `token` bhi aata hai (cookie bhi pehle ki tarah set hoti hai,
+web app ko koi farq nahi parta).
+
+Mobile app token ko save kare aur har protected request mein header bheje:
+
+```http
+Authorization: Bearer <token>
+```
+
+Socket.io connect karte waqt bhi wahi token bhejein:
+
+```js
+io("http://localhost:5000", { auth: { token } });
+```
+
+Logout par app apna saved token delete kar de (server cookie clear kar deta hai,
+JWT khud stateless hai).
+
 ## Video reels kaise work karti hain
 
 Reel bhi Post hi hai, sirf `type: "reel"` hota hai aur us mein `video`
@@ -346,9 +368,11 @@ npm run seed
 Is se demo users, posts, reels, stories, messages, notifications aur aik report ban jati hai.
 Sab demo accounts ka password hai: `demo1234`
 
-- Admin: `admin@sharely.app` / `demo1234`
-- Maya: `maya@sharely.app` / `demo1234`
-- Noah: `noah@sharely.app` / `demo1234`
+- Admin: `admin@sharely.app` / `demo1234` (Ahmed Raza)
+- Ayesha: `ayesha@sharely.app` / `demo1234`
+- Bilal: `bilal@sharely.app` / `demo1234`
+- Fatima: `fatima@sharely.app` / `demo1234`
+- Usman: `usman@sharely.app` / `demo1234`
 
 Seed dobara chalane se duplicate users nahi bante.
 

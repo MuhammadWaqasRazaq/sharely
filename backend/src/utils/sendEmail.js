@@ -1,7 +1,7 @@
 const nodemailer = require("nodemailer");
 
-// Yeh function check karta hai ke .env mein email (SMTP) ki settings di hui hain ya nahi.
-// Chaaron cheezain hon to hi asal email bheji ja sakti hai.
+// This function checks whether the email (SMTP) settings are provided in .env.
+// A real email can only be sent if all four values are present.
 function isEmailConfigured() {
   return Boolean(
     process.env.EMAIL_HOST &&
@@ -11,20 +11,20 @@ function isEmailConfigured() {
   );
 }
 
-// Yeh function nodemailer se aik email bhejta hai.
-// Settings .env se aati hain, code mein password kabhi nahi likhte.
-// Agar SMTP set nahi hai to yeh function email nahi bhejta aur false wapis karta hai,
-// phir controller development mode mein reset link console par print kar deta hai.
+// This function sends an email using nodemailer.
+// Settings come from .env; we never hardcode the password in the code.
+// If SMTP is not configured, this function does not send an email and returns false,
+// and then the controller prints the reset link to the console in development mode.
 async function sendEmail({ to, subject, text, html }) {
   if (!isEmailConfigured()) {
     return false;
   }
 
-  // Transporter woh "postman" hai jo email server se connect karke email pohanchata hai.
+  // The transporter is the "postman" that connects to the email server and delivers the email.
   const transporter = nodemailer.createTransport({
     host: process.env.EMAIL_HOST,
     port: Number(process.env.EMAIL_PORT),
-    // Port 465 par secure connection hota hai, 587 par aam tor par nahi.
+    // Port 465 uses a secure connection; port 587 usually does not.
     secure: Number(process.env.EMAIL_PORT) === 465,
     auth: {
       user: process.env.EMAIL_USER,

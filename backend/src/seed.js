@@ -1,7 +1,7 @@
-// Demo data banane ki script. Yeh khud nahi chalti, haath se chalani parti hai:
+// Script to create demo data. It does not run on its own; you must run it manually:
 //   cd backend && npm run seed
-// Is se demo users, posts, reels, messages aur aik report ban jati hai,
-// taake website khaali na lage. Password sab ka: demo1234
+// This creates demo users, posts, reels, messages, and a report
+// so the website does not look empty. Password for all accounts: demo1234
 // Admin demo account: admin@sharely.app / demo1234
 
 const bcrypt = require("bcryptjs");
@@ -15,118 +15,121 @@ const Notification = require("./models/Notification");
 const Report = require("./models/Report");
 const Story = require("./models/Story");
 
-// Yeh function aik demo user banata hai, agar pehle se hai to wahi wapis deta hai.
+// This function creates a demo user, or updates and returns the existing one.
 async function makeUser(data, hashedPassword) {
   let user = await User.findOne({ email: data.email });
   if (!user) {
     user = await User.create({ ...data, password: hashedPassword });
-    console.log("User bana:", user.username);
+    console.log("Created user:", user.username);
+  } else {
+    Object.assign(user, data);
+    await user.save();
   }
   return user;
 }
 
-// Yeh main function saara demo data banata hai.
+// This main function creates all the demo data.
 async function seedData() {
   await connectDB();
   const hashedPassword = await bcrypt.hash("demo1234", 10);
 
   const admin = await makeUser(
     {
-      fullName: "Sharely Admin",
+      fullName: "Ahmed Raza",
       username: "admin",
       email: "admin@sharely.app",
       role: "admin",
       isVerified: true,
       profilePic: "/images/image_1.jpg",
-      bio: "Sharely ki team",
+      bio: "The Sharely team",
     },
     hashedPassword,
   );
-  const maya = await makeUser(
+  const ayesha = await makeUser(
     {
-      fullName: "Maya Lin",
-      username: "maya.lin",
-      email: "maya@sharely.app",
+      fullName: "Ayesha Khan",
+      username: "ayesha.khan",
+      email: "ayesha@sharely.app",
       isVerified: true,
       profilePic: "/images/image_1.jpg",
       bio: "Visual designer & film photographer. Chasing morning light.",
-      website: "mayalin.design",
+      website: "ayeshakhan.design",
     },
     hashedPassword,
   );
-  const noah = await makeUser(
+  const bilal = await makeUser(
     {
-      fullName: "Noah Brooks",
-      username: "noah.frames",
-      email: "noah@sharely.app",
+      fullName: "Bilal Ahmed",
+      username: "bilal.ahmed",
+      email: "bilal@sharely.app",
       isVerified: true,
       profilePic: "/images/image_2.jpg",
-      bio: "Travel & street photographer, Kyoto to Big Sur.",
-      website: "noahframes.studio",
+      bio: "Travel & street photographer, from Lahore to Hunza.",
+      website: "bilalahmed.studio",
     },
     hashedPassword,
   );
-  const elena = await makeUser(
+  const fatima = await makeUser(
     {
-      fullName: "Elena Studio",
-      username: "elena.studio",
-      email: "elena@sharely.app",
+      fullName: "Fatima Noor",
+      username: "fatima.noor",
+      email: "fatima@sharely.app",
       profilePic: "/images/image_8.jpg",
-      bio: "Coffee, coastlines aur quiet architecture.",
+      bio: "Coffee, coastlines, and quiet architecture.",
     },
     hashedPassword,
   );
-  const lucas = await makeUser(
+  const usman = await makeUser(
     {
-      fullName: "Lucas Chen",
-      username: "lucas.chen",
-      email: "lucas@sharely.app",
+      fullName: "Usman Ali",
+      username: "usman.ali",
+      email: "usman@sharely.app",
       profilePic: "/images/image_4.jpg",
       bio: "Ocean lover",
     },
     hashedPassword,
   );
 
-  // Follow rishtay: maya noah aur elena ko follow karti hai, waghera.
-  maya.following = [noah._id, elena._id];
-  noah.followers = [maya._id, elena._id, lucas._id];
-  elena.followers = [maya._id];
-  elena.following = [noah._id];
-  lucas.following = [noah._id];
-  await Promise.all([maya.save(), noah.save(), elena.save(), lucas.save()]);
+  // Follow relationships: Ayesha follows Bilal and Fatima, and so on.
+  ayesha.following = [bilal._id, fatima._id];
+  bilal.followers = [ayesha._id, fatima._id, usman._id];
+  fatima.followers = [ayesha._id];
+  fatima.following = [bilal._id];
+  usman.following = [bilal._id];
+  await Promise.all([ayesha.save(), bilal.save(), fatima.save(), usman.save()]);
 
-  // Demo posts aur reels, agar pehle se posts hain to dobara nahi banata.
+  // Demo posts and reels; if posts already exist, they are not created again.
   const postCount = await Post.countDocuments();
   if (postCount === 0) {
     await Post.create([
       {
-        user: noah._id,
+        user: bilal._id,
         type: "post",
         imageUrl: "/images/image_3.jpg",
-        location: "Arashiyama, Kyoto",
+        location: "Hunza Valley",
         caption:
-          "Caught the lanterns flickering on right after a warm evening shower in Kyoto. Nothing beats wet cobblestones at dusk.",
-        likes: [maya._id, elena._id],
-        comments: [{ user: maya._id, text: "Yeh photo kamaal hai!" }],
+          "Caught the lanterns flickering right after a warm evening shower in Hunza. Nothing beats wet cobblestones at dusk.",
+        likes: [ayesha._id, fatima._id],
+        comments: [{ user: ayesha._id, text: "This photo is amazing!" }],
       },
       {
-        user: elena._id,
+        user: fatima._id,
         type: "post",
         imageUrl: "/images/image_4.jpg",
-        location: "Big Sur, California",
-        caption: "Golden hour over the cliffs never gets old.",
-        likes: [maya._id],
+        location: "Clifton, Karachi",
+        caption: "Golden hour over the coast never gets old.",
+        likes: [ayesha._id],
       },
       {
-        user: maya._id,
+        user: ayesha._id,
         type: "post",
         imageUrl: "/images/image_8.jpg",
-        location: "Studio Cafe",
-        caption: "Morning espresso and sketchbook time.",
-        likes: [noah._id, lucas._id],
+        location: "Cafe Lahore",
+        caption: "Morning chai and sketchbook time.",
+        likes: [bilal._id, usman._id],
       },
       {
-        user: noah._id,
+        user: bilal._id,
         type: "reel",
         imageUrl: "/images/image_5.jpg",
         thumbnail: "/images/image_5.jpg",
@@ -134,12 +137,12 @@ async function seedData() {
           "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
         duration: 15,
         views: 1240,
-        location: "Rainy Streets",
+        location: "Rainy Streets of Lahore",
         caption: "City lights in the rain.",
-        likes: [maya._id],
+        likes: [ayesha._id],
       },
       {
-        user: lucas._id,
+        user: usman._id,
         type: "reel",
         imageUrl: "/images/image_4.jpg",
         thumbnail: "/images/image_4.jpg",
@@ -147,12 +150,12 @@ async function seedData() {
           "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
         duration: 15,
         views: 860,
-        location: "Big Sur",
+        location: "Karachi Coast",
         caption: "Waves doing their thing.",
         likes: [],
       },
       {
-        user: elena._id,
+        user: fatima._id,
         type: "reel",
         imageUrl: "/images/image_8.jpg",
         thumbnail: "/images/image_8.jpg",
@@ -160,24 +163,24 @@ async function seedData() {
           "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
         duration: 60,
         views: 2310,
-        location: "Studio Cafe",
-        caption: "Coffee aur dost, best combo.",
-        likes: [maya._id, noah._id],
+        location: "Islamabad",
+        caption: "Coffee and friends, the best combo.",
+        likes: [ayesha._id, bilal._id],
       },
       {
-        user: maya._id,
+        user: ayesha._id,
         type: "post",
         imageUrl: "/images/image_7.jpg",
         location: "Home Studio",
         caption: "Sunlit corners are my favourite.",
-        likes: [elena._id],
+        likes: [fatima._id],
       },
     ]);
-    console.log("Demo posts aur reels ban gayi");
+    console.log("Created demo posts and reels");
   }
 
-  // Agar purana seed chal chuka tha (photo wali reels) aur asal video
-  // reels abhi nahi hain, to sirf demo video reels add kar do.
+  // If an older seed already ran (photo-only reels) and actual video
+  // reels do not exist yet, add just the demo video reels.
   const videoReelCount = await Post.countDocuments({
     type: "reel",
     video: { $exists: true, $nin: ["", null] },
@@ -185,7 +188,7 @@ async function seedData() {
   if (postCount > 0 && videoReelCount === 0) {
     await Post.create([
       {
-        user: noah._id,
+        user: bilal._id,
         type: "reel",
         imageUrl: "/images/image_5.jpg",
         thumbnail: "/images/image_5.jpg",
@@ -193,12 +196,12 @@ async function seedData() {
           "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
         duration: 15,
         views: 1240,
-        location: "Rainy Streets",
+        location: "Rainy Streets of Lahore",
         caption: "City lights in the rain.",
-        likes: [maya._id],
+        likes: [ayesha._id],
       },
       {
-        user: lucas._id,
+        user: usman._id,
         type: "reel",
         imageUrl: "/images/image_4.jpg",
         thumbnail: "/images/image_4.jpg",
@@ -206,12 +209,12 @@ async function seedData() {
           "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
         duration: 15,
         views: 860,
-        location: "Big Sur",
+        location: "Karachi Coast",
         caption: "Waves doing their thing.",
         likes: [],
       },
       {
-        user: elena._id,
+        user: fatima._id,
         type: "reel",
         imageUrl: "/images/image_8.jpg",
         thumbnail: "/images/image_8.jpg",
@@ -219,94 +222,94 @@ async function seedData() {
           "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
         duration: 60,
         views: 2310,
-        location: "Studio Cafe",
-        caption: "Coffee aur dost, best combo.",
-        likes: [maya._id, noah._id],
+        location: "Islamabad",
+        caption: "Coffee and friends, the best combo.",
+        likes: [ayesha._id, bilal._id],
       },
     ]);
-    console.log("Demo video reels ban gayi");
+    console.log("Created demo video reels");
   }
 
-  // Demo messages aur notifications.
+  // Demo messages and notifications.
   const messageCount = await Message.countDocuments();
   if (messageCount === 0) {
     await Message.create([
       {
-        sender: elena._id,
-        receiver: maya._id,
-        text: "Maya, tumhari Kyoto wali post boht achi thi!",
+        sender: fatima._id,
+        receiver: ayesha._id,
+        text: "Ayesha, your Hunza post was really great!",
       },
       {
-        sender: maya._id,
-        receiver: elena._id,
-        text: "Thank you Elena, tumhari Big Sur wali bhi kamaal hai",
+        sender: ayesha._id,
+        receiver: fatima._id,
+        text: "Thank you Fatima, your Karachi one is amazing too",
         isRead: true,
       },
       {
-        sender: noah._id,
-        receiver: maya._id,
-        text: "Next shoot kab plan karen?",
+        sender: bilal._id,
+        receiver: ayesha._id,
+        text: "When should we plan the next shoot?",
       },
     ]);
     await Notification.create([
       {
-        user: maya._id,
-        fromUser: noah._id,
+        user: ayesha._id,
+        fromUser: bilal._id,
         type: "follow",
-        text: "ne tumhein follow kiya",
+        text: "followed you",
       },
       {
-        user: maya._id,
-        fromUser: elena._id,
+        user: ayesha._id,
+        fromUser: fatima._id,
         type: "like",
-        text: "ne tumhari post like ki",
+        text: "liked your post",
       },
     ]);
     await Report.create({
-      reporter: lucas._id,
-      reportedUser: elena._id,
-      reason: "Demo report: spam comment ki shikayat",
+      reporter: usman._id,
+      reportedUser: fatima._id,
+      reason: "Demo report: complaint about a spam comment",
     });
-    console.log("Demo messages, notifications aur report ban gayi");
+    console.log("Created demo messages, notifications, and report");
   }
 
-  // Demo stories: 24 ghantay wali, taake home par rings aur viewer chale.
-  // Agar zinda stories pehle se hain to dobara nahi banata.
+  // Demo stories: 24-hour stories, so rings and the viewer work on the home page.
+  // If live stories already exist, they are not created again.
   const storyCount = await Story.countDocuments({
     expiresAt: { $gt: new Date() },
   });
   if (storyCount === 0) {
     await Story.create([
       {
-        user: noah._id,
+        user: bilal._id,
         image: "/images/image_3.jpg",
-        caption: "Kyoto ki shaam",
+        caption: "Hunza evening",
       },
       {
-        user: noah._id,
+        user: bilal._id,
         image: "/images/image_5.jpg",
-        caption: "Barish wali galiyan",
+        caption: "Rainy streets of Lahore",
       },
       {
-        user: elena._id,
+        user: fatima._id,
         image: "/images/image_4.jpg",
-        caption: "Big Sur golden hour",
+        caption: "Karachi golden hour",
       },
-      { user: lucas._id, image: "/images/image_6.jpg", caption: "Museum day" },
+      { user: usman._id, image: "/images/image_6.jpg", caption: "Museum day" },
       {
-        user: maya._id,
+        user: ayesha._id,
         image: "/images/image_8.jpg",
-        caption: "Subah ki coffee",
+        caption: "Morning chai",
       },
     ]);
-    console.log("Demo stories ban gayi");
+    console.log("Created demo stories");
   }
 
-  console.log("Seed mukammal. Admin login: admin@sharely.app / demo1234");
+  console.log("Seed complete. Admin login: admin@sharely.app / demo1234");
   await mongoose.disconnect();
 }
 
-// Script chalane wala hissa, ghalti aaye to saaf bata deta hai.
+// Script entry point; reports a clear message if an error occurs.
 seedData().catch((error) => {
   console.log("Seed error:", error.message);
   process.exit(1);

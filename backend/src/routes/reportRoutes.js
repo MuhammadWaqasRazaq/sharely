@@ -4,15 +4,15 @@ const { protect } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-// Report sirf login user kar sakta hai.
+// Only a logged-in user can report.
 
 /**
  * @openapi
  * /reports:
  *   post:
  *     tags: [Reports]
- *     summary: Kisi post ya user ki report karein
- *     description: reportedUser ya reportedPost mein se kam az kam aik zaroori hai.
+ *     summary: Report a post or a user
+ *     description: At least one of reportedUser or reportedPost is required.
  *     requestBody:
  *       required: true
  *       content:
@@ -26,7 +26,7 @@ const router = express.Router();
  *               reason: { type: string, example: "Spam content" }
  *     responses:
  *       201:
- *         description: Report bhej di gayi
+ *         description: Report submitted
  *         content:
  *           application/json:
  *             schema:

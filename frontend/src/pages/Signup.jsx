@@ -32,7 +32,7 @@ function Signup() {
       await signup({ fullName, username, email, password });
       navigate("/");
     } catch (err) {
-      setError(err.response?.data?.message || "Kuch ghalat ho gaya, dobara try karo");
+      setError(err.response?.data?.message || "Something went wrong. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -86,7 +86,7 @@ function Signup() {
           className={authInputClass}
         />
 
-        <button type="submit" className={`${btnGradient} mt-[22px]`} disabled={submitting}>
+        <button type="submit" className={`${btnGradient} mt-5.5`} disabled={submitting}>
           {submitting ? "Creating account..." : "Sign up"}
         </button>
 
@@ -98,7 +98,7 @@ function Signup() {
           OR
         </div>
 
-        <p className="mt-[26px] text-center text-sm text-muted dark:text-night-muted">
+        <p className="mt-6.5 text-center text-sm text-muted dark:text-night-muted">
           Already have an account? <Link to="/login">Log in</Link>
         </p>
       </form>
