@@ -5,10 +5,9 @@ import AuthLayout, {
   authFormClass,
   authTitleClass,
   authSubtitleClass,
-  authLabelClass,
-  authInputClass,
+  authSubmitClass,
 } from "../components/AuthLayout";
-import { btnGradient, errorBox } from "../ui";
+import AuthField from "../components/AuthField";
 
 // Signup page: naya account banane ka form, design login page jaisa hi hai.
 function Signup() {
@@ -26,6 +25,12 @@ function Signup() {
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
+
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters long.");
+      return;
+    }
+
     setSubmitting(true);
 
     try {
@@ -44,62 +49,75 @@ function Signup() {
         <h2 className={authTitleClass}>Create your account</h2>
         <p className={authSubtitleClass}>Join Sharely in seconds and start sharing.</p>
 
-        {error && <p className={errorBox}>{error}</p>}
+        {error && (
+          <div className="mb-1 flex items-start gap-2.5 rounded-[14px] border border-[#ffd0d8] bg-[#fff1f3] px-4 py-2.5 text-[13px] font-medium text-[#c81e3a] dark:border-[#5c2230] dark:bg-[#3a1a24] dark:text-[#ff9db0]">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="mt-0.5 h-[17px] w-[17px] flex-none">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 8v5M12 16.5v.01" />
+            </svg>
+            <span>{error}</span>
+          </div>
+        )}
 
-        <label className={authLabelClass}>Full name</label>
-        <input
+        <AuthField
+          label="Full name"
+          icon="user"
           type="text"
-          placeholder="Maya Lin"
           value={fullName}
           onChange={(event) => setFullName(event.target.value)}
-          required
-          className={authInputClass}
+          placeholder="Maya Lin"
+          autoComplete="name"
         />
 
-        <label className={authLabelClass}>Username</label>
-        <input
+        <AuthField
+          label="Username"
+          prefix="@"
           type="text"
-          placeholder="@maya.lin"
           value={username}
-          onChange={(event) => setUsername(event.target.value)}
-          required
-          className={authInputClass}
+          onChange={(event) => setUsername(event.target.value.replace(/^@/, "").replace(/\s/g, ""))}
+          placeholder="maya.lin"
+          autoComplete="username"
+          hint="This is how friends will find you on Sharely."
         />
 
-        <label className={authLabelClass}>Email</label>
-        <input
+        <AuthField
+          label="Email"
+          icon="mail"
           type="email"
-          placeholder="maya@sharely.app"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          required
-          className={authInputClass}
+          placeholder="maya@sharely.app"
+          autoComplete="email"
         />
 
-        <label className={authLabelClass}>Password</label>
-        <input
+        <AuthField
+          label="Password"
+          icon="lock"
           type="password"
-          placeholder="Create a strong password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          required
-          className={authInputClass}
+          placeholder="Create a strong password"
+          autoComplete="new-password"
+          minLength={6}
+          hint="Use at least 6 characters."
         />
 
-        <button type="submit" className={`${btnGradient} mt-5.5`} disabled={submitting}>
+        <button type="submit" className={authSubmitClass} disabled={submitting}>
+          {submitting && (
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+          )}
           {submitting ? "Creating account..." : "Sign up"}
         </button>
 
-        <p className="mt-4 text-center text-xs leading-relaxed text-[#9ca3af]">
+        <p className="mt-3 text-center text-[11.5px] leading-relaxed text-[#9ca3af] dark:text-night-muted">
           By signing up, you agree to our Terms, Privacy Policy and Cookies Policy.
         </p>
 
-        <div className="my-6 flex items-center gap-3.5 text-[13px] text-[#9ca3af] before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line dark:before:bg-night-line dark:after:bg-night-line">
-          OR
-        </div>
-
-        <p className="mt-6.5 text-center text-sm text-muted dark:text-night-muted">
-          Already have an account? <Link to="/login">Log in</Link>
+        <p className="mt-4 text-center text-[13.5px] text-muted dark:text-night-muted">
+          Already have an account?{" "}
+          <Link to="/login" className="hover:underline">
+            Log in
+          </Link>
         </p>
       </form>
     </AuthLayout>
