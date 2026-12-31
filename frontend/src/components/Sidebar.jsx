@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useRealtime } from "../context/RealtimeContext";
+import LogoMark from "./Logo";
 
 // Sidebar ke nav items: naam, route, icon ka SVG path aur badge ka key.
 const navItems = [
@@ -81,17 +82,14 @@ function Sidebar() {
   }
 
   // Chota logo tile (top bar aur drawer mein).
-  const logoTile =
-    "flex h-[34px] w-[34px] flex-none items-center justify-center rounded-[10px] bg-gradient-to-br from-brand to-coral font-display text-[19px] font-extrabold text-white max-[520px]:h-[32px] max-[520px]:w-[32px] max-[520px]:text-[18px]";
+  const logoTile = "h-[34px] w-[34px] flex-none max-[520px]:h-[32px] max-[520px]:w-[32px]";
 
   return (
     <>
       {/* ---------- Desktop + tablet sidebar ---------- */}
       <aside className="sticky top-0 hidden h-screen w-[260px] flex-none flex-col bg-white px-[22px] py-7 after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-gradient-to-b after:from-transparent after:via-[#e7e0f7] after:to-transparent dark:bg-night dark:after:via-[#2e2850] md:flex max-lg:w-[78px] max-lg:items-center max-lg:px-2.5 max-lg:py-6">
         <Link to="/" className="relative z-10 flex cursor-pointer items-center gap-2.5" aria-label="Sharely home">
-          <div className="flex h-[38px] w-[38px] flex-none items-center justify-center rounded-[11px] bg-gradient-to-br from-brand to-coral font-display text-[21px] font-extrabold text-white">
-            S
-          </div>
+          <LogoMark className="h-[38px] w-[38px] flex-none" />
           <span className="font-display text-2xl font-extrabold tracking-[-0.5px] max-lg:hidden">Sharely</span>
         </Link>
 
@@ -155,7 +153,7 @@ function Sidebar() {
       {/* ---------- Mobile top bar: logo + hamburger ---------- */}
       <header className="fixed inset-x-0 top-0 z-[90] flex h-14 items-center justify-between border-b border-line bg-white px-4 shadow-[0_4px_18px_rgba(17,24,39,0.04)] dark:border-night-line dark:bg-night-card md:hidden">
         <Link to="/" className="relative z-10 flex cursor-pointer items-center gap-2.5" aria-label="Sharely home">
-          <div className={logoTile}>S</div>
+          <LogoMark className={logoTile} />
           <span className="font-display text-lg font-extrabold tracking-[-0.3px]">Sharely</span>
         </Link>
         <button
@@ -194,7 +192,7 @@ function Sidebar() {
             className="relative z-10 flex cursor-pointer items-center gap-2.5"
             aria-label="Sharely home"
           >
-            <div className={logoTile}>S</div>
+            <LogoMark className={logoTile} />
             <span className="font-display text-lg font-extrabold">Sharely</span>
           </Link>
           <button

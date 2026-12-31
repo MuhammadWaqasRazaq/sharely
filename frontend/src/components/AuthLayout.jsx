@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import LogoMark from "./Logo";
 
 // Login, Signup, Forgot Password aur Reset Password charon ka same split layout.
 // Bari screen par: left branding + right form. Choti screen par upar-neeche stack.
@@ -12,9 +13,7 @@ function AuthLayout({ description, children }) {
           className="mb-9 flex cursor-pointer items-center justify-center gap-2.5 max-lg:mb-[18px]"
           aria-label="Sharely home"
         >
-          <div className="flex h-[38px] w-[38px] flex-none items-center justify-center rounded-[11px] bg-gradient-to-br from-brand to-coral font-display text-[21px] font-extrabold text-white max-[520px]:h-[34px] max-[520px]:w-[34px] max-[520px]:text-[19px]">
-            S
-          </div>
+          <LogoMark className="h-[38px] w-[38px] flex-none max-[520px]:h-[34px] max-[520px]:w-[34px]" />
           <span className="font-display text-2xl font-extrabold tracking-[-0.5px] text-ink dark:text-night-text">
             Sharely
           </span>
