@@ -40,7 +40,6 @@ const router = express.Router();
  *               properties:
  *                 success: { type: boolean, example: true }
  *                 message: { type: string }
- *                 story: { $ref: "#/components/schemas/Story" }
  *       400: { $ref: "#/components/responses/ValidationError" }
  *       401: { $ref: "#/components/responses/Unauthorized" }
  *       500: { $ref: "#/components/responses/ServerError" }

@@ -13,17 +13,13 @@ async function createStory(req, res) {
     if (!image) {
       return res.status(400).json({ success: false, message: "A photo is required for a story" });
     }
-    const story = await Story.create({
+    await Story.create({
       user: req.user._id,
       image,
       imagePublicId: imagePublicId || "",
       caption: caption || "",
     });
-    const fullStory = await Story.findById(story._id).populate(
-      "user",
-      "username fullName profilePic isVerified"
-    );
-    return res.status(201).json({ success: true, message: "Story posted", story: fullStory });
+    return res.status(201).json({ success: true, message: "Story posted" });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }
