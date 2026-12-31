@@ -137,13 +137,13 @@ function Sidebar() {
         </nav>
 
         {/* Profile summary + logout sirf desktop par dikhte hain */}
-        <div className="mt-auto flex items-center gap-3 max-lg:hidden">
+        <Link to="/profile" className="mt-auto flex cursor-pointer items-center gap-3 max-lg:hidden">
           <img src={user.profilePic || "/images/image_1.jpg"} alt={user.fullName} className="h-[42px] w-[42px] rounded-full object-cover" />
           <div>
             <div className="text-sm font-extrabold">{user.fullName}</div>
             <div className="text-[13px] text-muted dark:text-night-muted">@{user.username}</div>
           </div>
-        </div>
+        </Link>
         <button
           onClick={handleLogout}
           className="mt-4 h-[42px] rounded-full bg-lavender font-extrabold text-brand dark:bg-night-lavender max-lg:hidden"

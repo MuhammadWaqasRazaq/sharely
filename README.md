@@ -1,102 +1,103 @@
 # Sharely
 
-Instagram jaisi social media desktop web app. Yeh Waqas ka MERN learning project hai.
+An Instagram-like social media desktop web app. This is Waqas's MERN learning project.
 
 UI design (Google Stitch): https://stitch.google.com/projects/12314066776308404252
 
-## Code ke rules
+## Code rules
 
-- Frontend aur backend bilkul alag folders mein hain.
-- Code easy rakha hai, zyada advanced patterns nahi use kiye.
-- Har function ke upar comment hai ke woh function kya karta hai.
-- Design Stitch se liya hai: Rubik + Plus Jakarta Sans, violet `#7C3AED` se coral `#FF5A7A`,
-  sidebar 260px, feed 640px, right panel 320px, cards 24px radius, buttons full pill.
+- Frontend and backend live in completely separate folders.
+- The code is kept simple; no advanced patterns are used.
+- Every function has a comment above it explaining what it does.
+- The design comes from Stitch: Rubik + Plus Jakarta Sans, violet `#7C3AED` to coral `#FF5A7A`,
+  sidebar 260px, feed 640px, right panel 320px, cards 24px radius, full-pill buttons.
 
 ## Folder structure
 
 ```text
 sharely/
-  frontend/   React app (jo user ko dikhta hai)
+  frontend/   React app (what the user sees)
     src/
       pages/        Login, Signup, ForgotPassword, ResetPassword,
                     Home, Explore, Reels, CreatePost,
                     Profile, EditProfile, Notifications, Messages,
                     Settings, AdminDashboard
       components/   Sidebar, RightPanel, PostCard, StoriesBar, StoryViewer,
-                    ProtectedRoute, AdminRoute
+                    PostDetailModal, ProtectedRoute, AdminRoute
       context/      AuthContext (logged in user),
                     RealtimeContext (online, badges, toast)
       services/     api.js (REST), socket.js (real-time), upload.js (photo)
-      data/         sampleData.js (backend khaali ho to demo data)
-  backend/    Node + Express API (data aur logic)
+      data/         sampleData.js (demo data when backend is empty)
+  backend/    Node + Express API (data and logic)
     src/
       config/       db.js (MongoDB connection)
       models/       User, Post, Message, Story, Notification, Report, Setting
       routes/       auth, users, posts, messages, stories, upload,
                     notifications, reports, admin
-      controllers/  har feature ke functions, comments ke saath
+      controllers/  functions for each feature, with comments
       middleware/   authMiddleware (login + admin check),
                     uploadMiddleware (multer photo upload)
       socket.js     Socket.io real-time (message, typing, online, notification)
-    uploads/        upload ki hui photos (git mein nahi jati)
       utils/        generateToken, createNotification, sendEmail (nodemailer)
-      seed.js       demo data banane ki script
+    uploads/        uploaded photos (not committed to git)
+      seed.js       script to create demo data
 ```
 
 ## Features
 
 **User features**
-- Auth: signup, login, logout, JWT httpOnly cookie, blocked user login nahi kar sakta
-- Forgot password: email par 15 minute wala reset link, token ka sirf hash database
-  mein, generic jawab (account hai ya nahi pata nahi chalta), 5 minute rate limit
-- Home feed: stories rings, posts, like, comment, save, share, suggested users
-- Stories asal feature: apni story lagao (photo upload), ring click par viewer
-  khulta hai, progress bars, 5 second auto-next, like, reply seedha chat mein,
-  dekhi hui story ka ring gray, 24 ghantay baad story khud expire
-- Real-time (Socket.io): message foran doosre ki screen par, typing indicator,
-  online green dot, seen tick, live notification badge + toast, refresh nahi chahiye
-- Photo/video upload: post, story, profile, chat photo aur reel video apni
-  file se. Cloudinary credentials hon to files cloudinary.com par jati hain,
-  warna local backend/uploads mein (neechay Cloudinary setup dekho)
-- Explore: photo + reel grid (reel tile par hover se video preview chalta hai),
-  categories, users search
-- Asal video reels: 9:16 video player, scroll snap, jo reel screen par hai
-  sirf wahi chalti hai (muted autoplay, speaker se awaaz), tap play/pause,
-  double tap like dil animation ke saath, progress bar, views count,
-  comments panel, follow button, share/save, up/down button aur keyboard arrows
-- Create: post/story ke liye photo, reel ke liye asal video upload preview aur
-  upload progress ke saath, thumbnail, caption, location
-- Profile: apni aur doosre ki profile, posts/reels/saved tabs, followers/following list
-- Follow / Unfollow, private account par follow request accept/delete
-- Edit Profile: naam, bio, website, photo, private account on/off
-- Messages: real-time chat, chat search, naya message user search, emoji picker,
-  photo bhejna, typing, seen tick, timestamps, reaction, apna message delete,
-  unread badges live
-- PostCard: double-click like dil animation ke saath, post detail modal comments
-  ke saath, share menu (link copy / dost ko bhejna, share count), options menu
-  (report / unfollow / apni post delete), comment like
+- Auth: signup, login, logout, JWT httpOnly cookie; blocked users cannot log in
+- Forgot password: 15-minute reset link sent by email, only the token hash is stored in the
+  database, generic response (doesn't reveal whether an account exists), 5-minute rate limit
+- Home feed: story rings, posts, like, comment, save, share, suggested users
+- Stories: post your own story (photo upload), clicking a ring opens the viewer,
+  progress bars, 5-second auto-next, like, reply lands directly in chat,
+  seen stories get a gray ring, stories expire automatically after 24 hours
+- Real-time (Socket.io): messages appear on the other person's screen instantly, typing indicator,
+  online green dot, seen ticks, live notification badge + toast, no refresh needed
+- Photo/video upload: posts, stories, profile, chat photos and reel videos from your own
+  files. If Cloudinary credentials exist, files go to cloudinary.com;
+  otherwise they stay in local backend/uploads (see Cloudinary setup below)
+- Explore: photo + reel grid (hovering a reel tile plays a video preview),
+  categories, user search
+- Real video reels: 9:16 video player, scroll snap, only the reel currently on screen
+  plays (muted autoplay, unmute with the speaker), tap to play/pause,
+  double tap to like with a heart animation, progress bar, views count,
+  comments panel, follow button, share/save, up/down buttons and keyboard arrows
+- Create: photo for post/story, real video upload for reels with preview and
+  upload progress, thumbnail, caption, location
+- Profile: your own and other users' profiles, posts/reels/saved tabs, followers/following list
+  (clicking a profile photo opens a post detail modal)
+- Follow / Unfollow, follow request accept/delete for private accounts
+- Edit Profile: name, bio, website, photo, private account on/off
+- Messages: real-time chat, chat search, user search for a new message, emoji picker,
+  send photos, typing, seen ticks, timestamps, reactions, delete your own message,
+  live unread badges
+- PostCard: double-click like with heart animation, post detail modal with comments,
+  share menu (copy link / send to a friend, share count), options menu
+  (report / unfollow / delete your own post), comment likes
 - Settings: private account on/off, dark mode, edit profile, logout
 - Notifications: likes, comments, follows, follow requests
-- Report: kisi post ya user ki report admin ko bhejna
+- Report: send a report for a post or user to the admin
 
-**Admin Dashboard (sirf admin role)**
-- Overview: total users, posts, reels, open reports, 7 din ka growth chart
+**Admin Dashboard (admin role only)**
+- Overview: total users, posts, reels, open reports, 7-day growth chart
 - User Management: search, block/unblock, verify, make admin/remove admin, delete user
-- Content Moderation: saari posts/reels dekhna aur delete karna, comments delete karna
-- Reports: report dekhna, resolve ya dismiss karna
+- Content Moderation: view and delete all posts/reels, delete comments
+- Reports: view reports, resolve or dismiss them
 - Settings: site name, tagline, maintenance mode, registration on/off, auto moderation
 
-**Data model ki aik khaas baat**
-Comments alag collection ki bajaye Post ke andar embedded rakhe hain.
-Seekhne ke liye yeh asaan hai: post lao, comments saath mil jate hain.
-Reels bhi Post hi hain, sirf `type: "reel"` hota hai.
+**One special thing about the data model**
+Comments are embedded inside the Post instead of a separate collection.
+That makes it easier to learn: fetch a post and its comments come along with it.
+Reels are also Posts, just with `type: "reel"`.
 
 ## API list
 
-Swagger UI (interactive docs): backend chalu karke `http://localhost:5000/api-docs` kholein.
+Swagger UI (interactive docs): start the backend and open `http://localhost:5000/api-docs`.
 Raw OpenAPI JSON: `http://localhost:5000/api-docs.json`.
-Swagger UI mein pehle `POST /api/auth/login` try karein, login cookie khud set ho jati hai,
-phir protected routes seedha "Try it out" se test ho jate hain.
+In Swagger UI, first try `POST /api/auth/login` — the login cookie is set automatically,
+after which protected routes can be tested directly with "Try it out".
 
 ```text
 Auth
@@ -104,13 +105,14 @@ Auth
   POST   /api/auth/login
   POST   /api/auth/logout
   GET    /api/auth/me
-  POST   /api/auth/forgot-password        (email/username, reset link email hota hai)
-  PUT    /api/auth/reset-password/:token  (naya password, seedha login bhi)
+  POST   /api/auth/forgot-password        (email/username, a reset link is emailed)
+  PUT    /api/auth/reset-password/:token  (new password, also logs you in)
 
 Users
   GET    /api/users/suggested
-  GET    /api/users/search?q=naam
+  GET    /api/users/search?q=name
   GET    /api/users/:username
+  GET    /api/users/saved
   PUT    /api/users/profile
   POST   /api/users/:id/follow
   POST   /api/users/:id/unfollow
@@ -130,26 +132,26 @@ Posts
   POST   /api/posts/:id/comments
   DELETE /api/posts/:id/comments/:commentId
   POST   /api/posts/:id/share
-  POST   /api/posts/:id/view             (reel dekhi gayi, views +1)
+  POST   /api/posts/:id/view             (reel was viewed, views +1)
   POST   /api/posts/:id/comments/:commentId/like
   DELETE /api/posts/:id
 
 Stories
   POST   /api/stories
-  GET    /api/stories              (grouped feed, expire wali nahi aati)
+  GET    /api/stories              (grouped feed, expired stories are not returned)
   POST   /api/stories/:id/view
   POST   /api/stories/:id/like
-  POST   /api/stories/:id/reply    (reply message ban kar chat mein jata hai)
+  POST   /api/stories/:id/reply    (reply becomes a message in chat)
   DELETE /api/stories/:id
 
 Upload
-  POST   /api/upload               (form mein "image" file, 5 MB, URL + publicId wapis)
-  POST   /api/upload/video         (form mein "video" file, mp4/webm/mov, 50 MB)
+  POST   /api/upload               ("image" file in form, 5 MB, returns URL + publicId)
+  POST   /api/upload/video         ("video" file in form, mp4/webm/mov, 50 MB)
 
-Messages (REST fallback hai, asal chat socket se jati hai)
+Messages (REST is a fallback; real chat goes over the socket)
   GET    /api/messages/conversations
   GET    /api/messages/:userId
-  POST   /api/messages/:userId     (text ya photo)
+  POST   /api/messages/:userId     (text or photo)
   PUT    /api/messages/:userId/seen
   DELETE /api/messages/message/:id
   POST   /api/messages/message/:id/react
@@ -163,7 +165,7 @@ Reports
 
 Admin (protect + adminOnly)
   GET    /api/admin/overview
-  GET    /api/admin/users?search=naam
+  GET    /api/admin/users?search=name
   PUT    /api/admin/users/:id/block
   PUT    /api/admin/users/:id/verify
   PUT    /api/admin/users/:id/role
@@ -177,166 +179,163 @@ Admin (protect + adminOnly)
   PUT    /api/admin/settings
 ```
 
-## Mobile app ke liye token authentication
+## Token authentication for the mobile app
 
-Browser cookie use karta hai, lekin mobile app cookie nahi rakhti. Is liye
-`POST /api/auth/register`, `POST /api/auth/login` aur `PUT /api/auth/reset-password/:token`
-ke response mein `token` bhi aata hai (cookie bhi pehle ki tarah set hoti hai,
-web app ko koi farq nahi parta).
+The browser uses cookies, but a mobile app doesn't store cookies. That's why
+`POST /api/auth/register`, `POST /api/auth/login` and `PUT /api/auth/reset-password/:token`
+responses also include a `token` (the cookie is still set as before, so the
+web app is unaffected).
 
-Mobile app token ko save kare aur har protected request mein header bheje:
+The mobile app should save the token and send it in the header of every protected request:
 
 ```http
 Authorization: Bearer <token>
 ```
 
-Socket.io connect karte waqt bhi wahi token bhejein:
+Send the same token when connecting to Socket.io:
 
 ```js
 io("http://localhost:5000", { auth: { token } });
 ```
 
-Logout par app apna saved token delete kar de (server cookie clear kar deta hai,
-JWT khud stateless hai).
+On logout, the app should delete its saved token (the server clears the cookie,
+and the JWT itself is stateless).
 
-## Video reels kaise work karti hain
+## How video reels work
 
-Reel bhi Post hi hai, sirf `type: "reel"` hota hai aur us mein `video`
-(URL), `thumbnail`, `views` aur `duration` save hote hain.
+A reel is also a Post, just with `type: "reel"`, and it stores `video`
+(URL), `thumbnail`, `views` and `duration`.
 
-1. Create page par Reel chuno, video file (mp4/webm/mov, zyada se zyada
-   50 MB) upload karo. Preview player aur upload progress dikhega.
-2. Video pehle `POST /api/upload/video` se upload hoti hai, URL milta hai,
-   phir `POST /api/posts` se reel banti hai. Reel ke liye video zaroori hai,
-   bina video backend 400 error deta hai.
-3. Reels page par har reel 9:16 player mein chalti hai. Jo reel screen par
-   hai sirf wahi play hoti hai (IntersectionObserver), baaki ruk jati hain.
-   Scroll karne par agli reel snap hokar rukti hai.
-4. Reel screen par aate hi `POST /api/posts/:id/view` se views aik barh
-   jata hai. Tap se play/pause, double tap se like, speaker se awaaz.
-5. Profile ke Reels tab mein thumbnail, play icon aur views dikhte hain,
-   click karne se Reels page usi reel se khulta hai. Explore mein reel
-   tile par mouse le jane se video preview chalta hai.
+1. On the Create page, choose Reel and upload a video file (mp4/webm/mov,
+   maximum 50 MB). A preview player and upload progress are shown.
+2. The video is first uploaded with `POST /api/upload/video` to get a URL,
+   then `POST /api/posts` creates the reel. A video is required for a reel;
+   without one the backend returns a 400 error.
+3. On the Reels page, every reel plays in a 9:16 player. Only the reel currently
+   on screen plays (IntersectionObserver); the rest pause.
+   Scrolling snaps to and stops on the next reel.
+4. As soon as a reel appears on screen, `POST /api/posts/:id/view` increments
+   views by one. Tap to play/pause, double tap to like, speaker to unmute.
+5. The Reels tab on a profile shows the thumbnail, play icon and views;
+   clicking it opens the Reels page at that reel. On Explore, hovering a reel
+   tile plays a video preview.
 
-## Cloudinary setup (photos aur videos internet par rakhna)
+## Cloudinary setup (keeping photos and videos on the internet)
 
-Bina setup ke bhi sab chalta hai, files local `backend/uploads/` folder
-mein jati hain aur server start par console mein "Storage: LOCAL mode"
-likha aata hai. Asli website ke liye Cloudinary lagao, phir files
-cloudinary.com par mehfooz rahengi aur server restart se nahi urengi.
+Everything works without any setup: files go to the local `backend/uploads/` folder,
+and the console says "Storage: LOCAL mode" on server start. For a real website,
+set up Cloudinary so files are safely stored on cloudinary.com and don't disappear
+on server restart.
 
-1. [cloudinary.com](https://cloudinary.com) par free account banao.
-2. Login karke Dashboard kholo. Wahan teeno values milengi:
-   **Cloud Name**, **API Key** aur **API Secret**.
-3. `backend/.env` file mein yeh teeno lines bhar do:
+1. Create a free account at [cloudinary.com](https://cloudinary.com).
+2. Log in and open the Dashboard. You'll find three values there:
+   **Cloud Name**, **API Key** and **API Secret**.
+3. Fill in these three lines in `backend/.env`:
 
 ```text
-CLOUDINARY_CLOUD_NAME=tumhara-cloud-name
-CLOUDINARY_API_KEY=tumhari-api-key
-CLOUDINARY_API_SECRET=tumhara-api-secret
+CLOUDINARY_CLOUD_NAME=your-cloud-name
+CLOUDINARY_API_KEY=your-api-key
+CLOUDINARY_API_SECRET=your-api-secret
 ```
 
-4. Backend server restart karo (`Ctrl+C`, phir `npm run dev`).
-   Console mein "Storage: Cloudinary ON" likha aana chahiye.
-5. Website se aik photo post aur aik video reel upload karke test karo.
-6. Cloudinary Dashboard mein **Media Library** kholo, wahan
-   `sharely/images` aur `sharely/videos` folders mein tumhari files
-   dikhni chahiye.
+4. Restart the backend server (`Ctrl+C`, then `npm run dev`).
+   You should see "Storage: Cloudinary ON" in the console.
+5. Upload one photo post and one video reel from the website to test.
+6. Open **Media Library** in the Cloudinary Dashboard; your files should appear in the
+   `sharely/images` and `sharely/videos` folders.
 
-Note: API Secret kabhi code, GitHub ya kisi ke saath share mat karo.
-Woh sirf tumhari `.env` file mein rehta hai, aur `.env` pehle se
-`.gitignore` mein hai taake git mein na jaye. Post ya story delete
-karne par uski photo/video Cloudinary se bhi delete ho jati hai,
-kyunke har file ki `public_id` database mein save hoti hai.
+Note: Never share the API Secret in code, on GitHub, or with anyone.
+It stays only in your `.env` file, and `.env` is already listed in
+`.gitignore` so it doesn't go to git. When a post or story is deleted,
+its photo/video is deleted from Cloudinary too, because each file's
+`public_id` is saved in the database.
 
-## Real-time kaise work karta hai (Socket.io)
+## How real-time works (Socket.io)
 
-REST mein frontend poochta hai "kuch naya hai?". Socket mein connection
-khula rehta hai, backend khud foran khabar bhej deta hai. Login wali
-httpOnly cookie socket ke saath bhi jati hai, backend usi se pehchanta
-hai ke socket kis user ka hai. Har user ka apna room hai (uski user ID),
-khabar usi room mein emit hoti hai. Data pehle database mein save hota
-hai, phir live bheja jata hai, is liye user offline ho to bhi kuch
-nahi khota, wapis aa kar REST se le leta hai.
+With REST, the frontend asks "is there anything new?". With Socket, the connection
+stays open and the backend sends updates immediately. The login httpOnly cookie
+is also sent with the socket, and the backend uses it to identify which user
+the socket belongs to. Each user has their own room (their user ID), and
+updates are emitted only to that room. Data is saved to the database first,
+then sent live, so nothing is lost if the user is offline — they get it from
+REST when they come back.
 
-| Event | Kaun bhejta hai | Matlab |
+| Event | Who sends it | Meaning |
 |---|---|---|
-| `sendMessage` | Frontend | Message bhejo, jawab mein ack (save ho gaya) |
-| `newMessage` | Backend | Tumhein naya message aaya, screen par dikhao |
-| `typing` / `stopTyping` | Dono taraf | Doosra likh raha hai / ruk gaya |
-| `messageSeen` | Dono taraf | Chat parh li gayi, seen tick lagao |
-| `messageDeleted` | Backend | Doosre ne apna message delete kiya |
-| `messageReaction` | Backend | Message par reaction badla |
-| `newNotification` | Backend | Like / comment / follow ki live khabar |
-| `storyViewed` | Dono taraf | Story dekhi gayi, viewers count badla |
-| `onlineUsers` | Backend | Connect hotay hi online list |
-| `userOnline` / `userOffline` | Backend | Koi aaya / gaya, green dot badlo |
+| `sendMessage` | Frontend | Send a message, response is an ack (saved) |
+| `newMessage` | Backend | You have a new message, show it on screen |
+| `typing` / `stopTyping` | Both ways | The other person is typing / stopped |
+| `messageSeen` | Both ways | Chat was read, show seen tick |
+| `messageDeleted` | Backend | The other person deleted their message |
+| `messageReaction` | Backend | A message reaction changed |
+| `newNotification` | Backend | Live like / comment / follow notification |
+| `storyViewed` | Both ways | A story was viewed, viewers count changed |
+| `onlineUsers` | Backend | Online list right after connecting |
+| `userOnline` / `userOffline` | Backend | Someone came online / went offline, update green dot |
 
-Photo upload: frontend file `POST /api/upload` par bhejta hai, multer
-usay `backend/uploads/` mein save karta hai aur URL wapis deta hai
-(masalan `/uploads/123-photo.jpg`). Wahi URL post, story, profile ya
-chat photo mein save ho jata hai. Sirf image, zyada se zyada 5 MB.
+Photo upload: the frontend sends the file to `POST /api/upload`; multer
+saves it in `backend/uploads/` and returns the URL (for example
+`/uploads/123-photo.jpg`). That URL is saved in the post, story, profile or
+chat photo. Images only, maximum 5 MB.
 
-## Forgot password kaise work karta hai
+## How forgot password works
 
 ```text
-Login page par "Forgot password?"
+"Forgot password?" on the Login page
         |
         v
-ForgotPassword page: email ya username likho
+ForgotPassword page: enter email or username
         |  POST /api/auth/forgot-password
         v
-Backend: user dhoondo (mila ya na mila, jawab hamesha aik jaisa generic)
-        |  crypto se random token banao
-        |  database mein sirf token ka SHA-256 hash + 15 minute expiry save karo
+Backend: find the user (found or not, the response is always the same generic one)
+        |  generate a random token with crypto
+        |  store only the token's SHA-256 hash + 15-minute expiry in the database
         v
-Nodemailer se email bhejo: CLIENT_URL/reset-password/<token>
+Send email via Nodemailer: CLIENT_URL/reset-password/<token>
         |
         v
-ResetPassword page: naya password + confirm, Show/Hide button
+ResetPassword page: new password + confirm, Show/Hide button
         |  PUT /api/auth/reset-password/:token
         v
-Backend: token ka hash milao, expiry check karo, bcrypt se naya password
-save karo, token saaf karo (link dobara nahi chalega), JWT cookie se
-seedha login kar do
+Backend: match the token hash, check expiry, save the new password with bcrypt,
+clear the token (link can't be used again), log the user in directly via JWT cookie
 ```
 
 **Email setup (backend/.env)**
 
 - `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASS`, `EMAIL_FROM`
 - **Gmail:** `EMAIL_HOST=smtp.gmail.com`, `EMAIL_PORT=587`,
-  `EMAIL_USER=tumhari@gmail.com`, aur `EMAIL_PASS` mein Gmail ka
-  **App Password** likho (Google Account > Security > 2-Step Verification >
-  App passwords). Asal Gmail password kaam nahi karega.
-- **Mailtrap (test ke liye best):** mailtrap.io par free account banao,
-  inbox ki SMTP values (host, port, user, pass) .env mein likh do.
-  Emails asal inbox ki bajaye Mailtrap mein dikhengi, test asaan ho jata hai.
-- **SMTP set na ho to:** `NODE_ENV=development` mein reset link backend
-  console par print hota hai aur forgot password ke jawab mein
-  `devResetUrl` bhi milta hai, jo page par dikh jata hai. Is se bina
-  email setup kiye poora feature test ho sakta hai.
-  `NODE_ENV=production` mein link kabhi jawab/console mein nahi aata,
-  sirf email mein jata hai.
+  `EMAIL_USER=your@gmail.com`, and for `EMAIL_PASS` use your Gmail
+  **App Password** (Google Account > Security > 2-Step Verification >
+  App passwords). Your regular Gmail password won't work.
+- **Mailtrap (best for testing):** create a free account at mailtrap.io and
+  put the inbox's SMTP values (host, port, user, pass) in .env.
+  Emails show up in Mailtrap instead of a real inbox, making testing easy.
+- **If SMTP isn't configured:** with `NODE_ENV=development` the reset link is printed
+  in the backend console and the forgot-password response also includes
+  `devResetUrl`, which is shown on the page. This lets you test the whole feature
+  without email setup. With `NODE_ENV=production` the link never appears in the
+  response or console; it is only sent by email.
 
 **Security notes**
 
-- Database mein asal reset token kabhi save nahi hota, sirf uska hash
-  hota hai. Database leak ho jaye to bhi koi reset link nahi bana sakta.
-- Link sirf 15 minute valid hai aur aik dafa use honay ke baad khatam.
-- Jawab generic hai: account ho ya na ho, message aik jaisa, taake koi
-  yeh na jaan sake ke kaun sa email Sharely par registered hai.
-- Rate limit: aik user 5 minute mein dobara reset request nahi kar sakta,
-  taake kisi ke inbox mein spam na ho.
-- Naya password bhi bcrypt hash karke save hota hai, asal password
-  kahin nahi rakha jata.
+- The actual reset token is never stored in the database, only its hash.
+  Even if the database leaks, nobody can create a reset link.
+- The link is valid for only 15 minutes and stops working after one use.
+- The response is generic: whether or not an account exists, the message is the same,
+  so nobody can find out which emails are registered on Sharely.
+- Rate limit: a user cannot request another reset within 5 minutes,
+  so nobody's inbox gets spammed.
+- The new password is also saved as a bcrypt hash; the actual password is
+  never stored anywhere.
 
-## Chalane ka tareeqa
+## How to run
 
-1. MongoDB Atlas par free cluster banao aur connection string lo.
-2. `backend/.env.example` ko copy karke `backend/.env` banao aur apni values likho:
+1. Create a free cluster on MongoDB Atlas and copy the connection string.
+2. Copy `backend/.env.example` to `backend/.env` and fill in your values:
    `MONGO_URI`, `JWT_SECRET`, `PORT=5000`, `CLIENT_URL=http://localhost:5173`
-3. Demo data chahiye to seed chalao (neechay dekho).
-4. Do terminal kholo:
+3. If you want demo data, run the seed (see below).
+4. Open two terminals:
 
 Terminal 1 (backend):
 ```bash
@@ -355,8 +354,8 @@ npm run dev
 Frontend: http://localhost:5173
 Backend: http://localhost:5000
 
-Note: backend band ya khaali ho to frontend sample data dikha deta hai,
-taake UI phir bhi bhara hua lage. Asli data aate hi sample hat jata hai.
+Note: if the backend is down or empty, the frontend shows sample data so the
+UI still looks full. As soon as real data arrives, the samples disappear.
 
 ## Demo seed
 
@@ -365,8 +364,8 @@ cd backend
 npm run seed
 ```
 
-Is se demo users, posts, reels, stories, messages, notifications aur aik report ban jati hai.
-Sab demo accounts ka password hai: `demo1234`
+This creates demo users, posts, reels, stories, messages, notifications and one report.
+All demo accounts have the password: `demo1234`
 
 - Admin: `admin@sharely.app` / `demo1234` (Ahmed Raza)
 - Ayesha: `ayesha@sharely.app` / `demo1234`
@@ -374,29 +373,29 @@ Sab demo accounts ka password hai: `demo1234`
 - Fatima: `fatima@sharely.app` / `demo1234`
 - Usman: `usman@sharely.app` / `demo1234`
 
-Seed dobara chalane se duplicate users nahi bante.
+Running the seed again does not create duplicate users.
 
-## Pehla admin kaise banayen
+## How to make the first admin
 
-Do tareeqay hain:
+There are two ways:
 
-1. **Seed wala admin use karo:** `npm run seed` ke baad
-   `admin@sharely.app` / `demo1234` se login karo, sidebar mein Admin Dashboard aa jayega.
+1. **Use the seeded admin:** after `npm run seed`, log in with
+   `admin@sharely.app` / `demo1234` and Admin Dashboard will appear in the sidebar.
 
-2. **Apne account ko admin banao:** pehle website par signup karo, phir
-   MongoDB Atlas mein `sharely` database ki `users` collection kholo,
-   apna user dhoondo aur uska `role` `"user"` se badal kar `"admin"` kar do.
-   Logout karke dobara login karo, Admin Dashboard dikhne lagega.
+2. **Make your own account admin:** sign up on the website first, then open the
+   `users` collection in the `sharely` database on MongoDB Atlas,
+   find your user and change its `role` from `"user"` to `"admin"`.
+   Log out and log back in, and Admin Dashboard will appear.
 
-## Abhi jo baaki hai (agle features)
+## What's still left (next features)
 
-- Cloudinary credentials na hon to upload local hai (`backend/uploads/`).
-  Asli website ke liye Cloudinary setup kar lo (neechay section hai),
-  warna server restart par local files ur sakti hain.
-- Reel video jaisi upload hoti hai waisi hi chalti hai, transcoding
-  (video ko choti quality mein badalna) nahi hoti. Bari video slow
-  internet par dair se chalegi, is liye choti mp4 best hai.
-- Google login button abhi sirf design hai.
-- Email verification baaki hai (forgot password ho gaya hai, neechay dekho).
-- Full live test ke liye MongoDB Atlas ka `MONGO_URI` backend/.env mein
-  dalna hoga, phir `npm run seed` se demo data aa jayega.
+- Without Cloudinary credentials, uploads are local (`backend/uploads/`).
+  Set up Cloudinary for a real website (there is a section below),
+  otherwise local files may be lost on server restart.
+- Reel videos play as uploaded; there is no transcoding
+  (converting a video to a smaller quality). Large videos will take time to
+  load on slow internet, so a small mp4 is best.
+- The Google login button is only design for now.
+- Email verification is still pending (forgot password is done, see below).
+- For a full live test, put the MongoDB Atlas `MONGO_URI` in backend/.env,
+  then `npm run seed` will load the demo data.

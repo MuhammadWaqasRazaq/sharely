@@ -385,7 +385,7 @@ function Messages() {
             className={chatSearch}
             value={newChatSearch}
             onChange={(event) => handleNewChatSearch(event.target.value)}
-            placeholder="New message: user search karo"
+            placeholder="Search users"
           />
           {searchResults.map((person) => (
             <button key={person._id} className={chatRowBase} onClick={() => startChat(person)}>

@@ -182,10 +182,10 @@ function Profile() {
 
   return (
     <AppLayout>
-      <main className="mx-auto w-full max-w-[980px] flex-1 p-8 max-lg:p-6 max-md:p-4 max-[520px]:p-3">
+      <main className="mx-auto w-full max-w-245 flex-1 p-8 max-lg:p-6 max-md:p-4 max-[520px]:p-3">
         {/* Upar wala hissa: photo + naam/stats/bio */}
-        <div className="flex items-start gap-11 px-2.5 pb-6 pt-2 max-md:flex-col max-md:items-center max-md:gap-[18px] max-md:px-0 max-md:pb-[18px] max-md:text-center">
-          <div className="h-[150px] w-[150px] flex-none rounded-full bg-gradient-to-br from-brand to-coral p-1 max-lg:h-[120px] max-lg:w-[120px] max-md:h-[104px] max-md:w-[104px] max-[520px]:h-[88px] max-[520px]:w-[88px]">
+        <div className="flex items-start gap-11 px-2.5 pb-6 pt-2 max-md:flex-col max-md:items-center max-md:gap-4.5 max-md:px-0 max-md:pb-4.5 max-md:text-center">
+          <div className="h-37.5 w-37.5 flex-none rounded-full bg-linear-to-br from-brand to-coral p-1 max-lg:h-30 max-lg:w-30 max-md:h-26 max-md:w-26 max-[520px]:h-22 max-[520px]:w-22">
             <img
               src={profile.profilePic || "/images/image_1.jpg"}
               alt={profile.username}
@@ -213,7 +213,7 @@ function Profile() {
               )}
             </div>
 
-            <div className="mt-5 flex gap-[38px] text-[15px] max-md:flex-wrap max-md:justify-center max-md:gap-[22px] max-[520px]:gap-4 max-[520px]:text-sm">
+            <div className="mt-5 flex gap-9.5 text-[15px] max-md:flex-wrap max-md:justify-center max-md:gap-5.5 max-[520px]:gap-4 max-[520px]:text-sm">
               <span><b>{posts.length}</b> posts</span>
               <button className="bg-transparent p-0" onClick={() => setShowFollowList("followers")}>
                 <b>{profile.followers?.length || 0}</b> followers
@@ -223,10 +223,10 @@ function Profile() {
               </button>
             </div>
 
-            <p className="mt-[18px] text-[14.5px] leading-[1.6] max-md:mt-3.5">
+            <p className="mt-4.5 text-[14.5px] leading-[1.6] max-md:mt-3.5">
               <b>{profile.fullName}</b>
               {profile.isVerified && (
-                <span className="ml-1.5 inline-flex h-[17px] w-[17px] items-center justify-center rounded-full bg-brand text-[11px] text-white">
+                <span className="ml-1.5 inline-flex h-4.25 w-4.25 items-center justify-center rounded-full bg-brand text-[11px] text-white">
                   ✓
                 </span>
               )}
@@ -244,11 +244,11 @@ function Profile() {
 
         {/* Followers / Following list (click par khulti hai) */}
         {showFollowList && (
-          <div className={`${cardClass} mb-[22px] p-5 max-[520px]:rounded-[18px] max-[520px]:p-3.5`}>
+          <div className={`${cardClass} mb-5.5 p-5 max-[520px]:rounded-[18px] max-[520px]:p-3.5`}>
             <div className="mb-2 flex items-center justify-between">
               <b>{showFollowList === "followers" ? "Followers" : "Following"}</b>
               <button
-                className="rounded-full bg-lavender px-3.5 py-[7px] font-extrabold text-brand dark:bg-night-lavender"
+                className="rounded-full bg-lavender px-3.5 py-1.75 font-extrabold text-brand dark:bg-night-lavender"
                 onClick={() => setShowFollowList(null)}
               >
                 Close
@@ -266,7 +266,7 @@ function Profile() {
               <Link
                 key={person._id}
                 to={"/profile/" + person.username}
-                className="flex flex-wrap items-center gap-3 py-[11px] text-ink dark:text-night-text"
+                className="flex flex-wrap items-center gap-3 py-2.75 text-ink dark:text-night-text"
               >
                 <img
                   src={person.profilePic || "/images/image_1.jpg"}
