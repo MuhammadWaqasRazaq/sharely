@@ -4,7 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { useRealtime } from "../context/RealtimeContext";
 import LogoMark from "./Logo";
 
-// Sidebar ke nav items: naam, route, icon ka SVG path aur badge ka key.
+// Sidebar nav items: name, route, icon SVG path and badge key.
 const navItems = [
   { label: "Home", route: "/", path: "M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z" },
   { label: "Explore", route: "/explore", path: "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18Zm3.5-12.5-2 5-5 2 2-5z" },
@@ -16,22 +16,22 @@ const navItems = [
   { label: "Settings", route: "/settings", path: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7-3a7 7 0 0 1-.1 1.2l2 1.5-2 3.4-2.3-1a7 7 0 0 1-2 1.2L14.2 21h-4l-.4-2.7a7 7 0 0 1-2-1.2l-2.3 1-2-3.4 2-1.5A7 7 0 0 1 5 12a7 7 0 0 1 .1-1.2l-2-1.5 2-3.4 2.3 1a7 7 0 0 1 2-1.2L9.8 3h4l.4 2.7a7 7 0 0 1 2 1.2l2.3-1 2 3.4-2 1.5c.06.4.1.8.1 1.2Z" },
 ];
 
-// Mobile par neeche wali bottom bar mein sirf yeh 4 items dikhte hain.
-// Baaki sab (Explore, Messages, Create, Settings, Admin) hamburger menu mein hain.
+// On mobile the bottom bar shows only these 4 items.
+// Everything else (Explore, Messages, Create, Settings, Admin) is in the hamburger menu.
 const BOTTOM_LABELS = ["Home", "Reels", "Profile", "Notifications"];
 const bottomItems = BOTTOM_LABELS.map((label) => navItems.find((item) => item.label === label));
 const drawerItems = navItems.filter((item) => !BOTTOM_LABELS.includes(item.label));
 
-// Desktop sidebar aur tablet icon-rail ke nav items.
+// Nav items for the desktop sidebar and tablet icon rail.
 const railItemBase =
   "relative flex h-11 items-center gap-3.5 rounded-full px-3.5 text-base font-medium text-[#374151] transition hover:bg-surface dark:text-night-text dark:hover:bg-night-surface " +
   "max-lg:w-full max-lg:justify-center max-lg:gap-0 max-lg:p-0 max-lg:text-[0px]";
 
-// Mobile bottom bar ke 4 nav items (labels choti screen par bhi dikhte hain).
+// The 4 nav items of the mobile bottom bar (labels show even on small screens).
 const bottomItemBase =
   "relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[10.5px] font-medium leading-none text-[#374151] transition dark:text-night-text";
 
-// Hamburger drawer ke nav items.
+// Nav items for the hamburger drawer.
 const drawerItemBase =
   "flex h-12 w-full items-center gap-3.5 rounded-2xl px-4 text-[15px] font-semibold text-[#374151] transition hover:bg-surface dark:text-night-text dark:hover:bg-night-surface";
 
@@ -39,9 +39,9 @@ const itemActive =
   "bg-lavender font-bold text-brand hover:bg-lavender dark:bg-night-lavender dark:text-brand";
 
 // Sidebar:
-// - Desktop par left sidebar, tablet par patli icon rail
-// - Mobile par upar top bar (logo + hamburger), neeche 4 items ki bottom bar,
-//   aur hamburger se khulne wala drawer jismein baaki saare links hain.
+// - Left sidebar on desktop, thin icon rail on tablet
+// - On mobile a top bar (logo + hamburger), a bottom bar with 4 items below,
+//   and a drawer opened from the hamburger containing all the other links.
 function Sidebar() {
   const { user, logout } = useAuth();
   const { unreadMessages, unreadNotifications } = useRealtime();
@@ -51,14 +51,14 @@ function Sidebar() {
 
   const hasUnread = unreadMessages + unreadNotifications > 0;
 
-  // Logout button: backend cookie clear karke login page par bhej deta hai.
+  // Logout button: clears the backend cookie and redirects to the login page.
   async function handleLogout() {
     setMenuOpen(false);
     await logout();
     navigate("/login");
   }
 
-  // Drawer khula ho to Escape dabane se band ho jaye.
+  // Close the drawer when Escape is pressed while it's open.
   useEffect(() => {
     function onKey(event) {
       if (event.key === "Escape") setMenuOpen(false);
@@ -67,7 +67,7 @@ function Sidebar() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // Badge count wala chota gol circle (bottom bar aur drawer dono mein use hota hai).
+  // Small round circle with the badge count (used in both bottom bar and drawer).
   function badge(item, extraClass) {
     if (!item.badgeKey || !(badges[item.badgeKey] > 0)) return null;
     return (
@@ -81,7 +81,7 @@ function Sidebar() {
     );
   }
 
-  // Chota logo tile (top bar aur drawer mein).
+  // Small logo tile (in the top bar and drawer).
   const logoTile = "h-[34px] w-[34px] flex-none max-[520px]:h-[32px] max-[520px]:w-[32px]";
 
   return (
@@ -134,7 +134,7 @@ function Sidebar() {
           )}
         </nav>
 
-        {/* Profile summary + logout sirf desktop par dikhte hain */}
+        {/* Profile summary + logout only show on desktop */}
         <Link to="/profile" className="mt-auto flex cursor-pointer items-center gap-3 max-lg:hidden">
           <img src={user.profilePic || "/images/image_1.jpg"} alt={user.fullName} className="h-[42px] w-[42px] rounded-full object-cover" />
           <div>
@@ -205,7 +205,7 @@ function Sidebar() {
           </button>
         </div>
 
-        {/* Baaki saare links: Explore, Messages, Create, Settings, Admin */}
+        {/* All other links: Explore, Messages, Create, Settings, Admin */}
         <nav className="mt-6 flex flex-col gap-1.5">
           {drawerItems.map((item) => (
             <NavLink
@@ -236,7 +236,7 @@ function Sidebar() {
           )}
         </nav>
 
-        {/* Neeche user info + logout */}
+        {/* User info + logout at the bottom */}
         <div className="mt-auto border-t border-line pt-4 dark:border-night-line">
           <div className="flex items-center gap-3">
             <img src={user.profilePic || "/images/image_1.jpg"} alt={user.fullName} className="h-11 w-11 rounded-full object-cover" />
@@ -254,7 +254,7 @@ function Sidebar() {
         </div>
       </aside>
 
-      {/* ---------- Mobile bottom bar: sirf 4 main items ---------- */}
+      {/* ---------- Mobile bottom bar: only the 4 main items ---------- */}
       <nav className="fixed inset-x-0 bottom-0 z-[90] flex h-[62px] items-stretch justify-around border-t border-line bg-white px-1.5 py-1 shadow-[0_-6px_24px_rgba(17,24,39,0.06)] dark:border-night-line dark:bg-night-card md:hidden">
         {bottomItems.map((item) => (
           <NavLink

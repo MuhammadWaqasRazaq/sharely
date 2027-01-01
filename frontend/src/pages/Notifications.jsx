@@ -17,7 +17,7 @@ function Notifications() {
   const [followRequests, setFollowRequests] = useState([]);
   const { setUnreadNotifications } = useRealtime();
 
-  // Page khulne par notifications mangta hai, khaali hon to sample dikhata hai.
+  // Fetches notifications when the page opens; shows samples if empty.
   useEffect(() => {
     async function loadNotifications() {
       try {
@@ -35,23 +35,23 @@ function Notifications() {
     loadNotifications();
   }, []);
 
-  // Follow request accept karna: woh user follower ban jata hai.
+  // Accepting a follow request: that user becomes a follower.
   async function acceptRequest(person) {
     setFollowRequests(followRequests.filter((item) => item._id !== person._id));
     try {
       await api.post("/users/follow-requests/" + person._id + "/accept");
     } catch (error) {
-      // Sample request par sirf list se hat jati hai.
+      // With a sample request, it is only removed from the list.
     }
   }
 
-  // Follow request delete karna.
+  // Deletes a follow request.
   async function deleteRequest(person) {
     setFollowRequests(followRequests.filter((item) => item._id !== person._id));
     try {
       await api.delete("/users/follow-requests/" + person._id);
     } catch (error) {
-      // Sample request par sirf list se hat jati hai.
+      // With a sample request, it is only removed from the list.
     }
   }
 

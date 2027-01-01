@@ -4,10 +4,10 @@ import api from "../services/api";
 import { samplePosts, sampleUsers } from "../data/sampleData";
 import { btnChip, btnGradient, cardClass, chipActive, fieldClass, successBox } from "../ui";
 
-// Admin Dashboard: sirf admin role walay user ko dikhta hai.
+// Admin Dashboard: visible only to users with the admin role.
 // Sections: Overview, Users, Content, Reports, Settings.
-// Backend khaali ho to sample numbers dikhte hain taake design samajh aaye.
-// Tables choti screen par horizontally scroll hoti hain, stats 2 columns mein.
+// When the backend is empty, sample numbers are shown so the design makes sense.
+// Tables scroll horizontally on small screens; stats are shown in 2 columns.
 const sampleStats = {
   totalUsers: 148920,
   totalPosts: 1284510,
@@ -21,7 +21,7 @@ const sampleGrowth = [
   { day: "Sun", users: 88 },
 ];
 
-// Admin page ki choti repeated styles.
+// Small repeated styles for the admin page.
 const tableActionButton =
   "rounded-full bg-lavender px-3 py-[7px] text-xs font-extrabold text-brand dark:bg-night-lavender";
 const labelClass = "mb-[7px] mt-3.5 block text-[13px] font-bold";
@@ -45,7 +45,7 @@ function AdminDashboard() {
   const [search, setSearch] = useState("");
   const [message, setMessage] = useState("");
 
-  // Page khulne par overview ke numbers mangta hai.
+  // Fetches the overview numbers when the page opens.
   useEffect(() => {
     async function loadOverview() {
       try {
@@ -53,13 +53,13 @@ function AdminDashboard() {
         setStats(response.data.stats);
         setGrowth(response.data.growth);
       } catch (error) {
-        // Backend na ho to sample numbers hi rehte hain.
+        // If the backend is unavailable, the sample numbers stay as they are.
       }
     }
     loadOverview();
   }, []);
 
-  // Section badalne par us section ka data mangta hai.
+  // Fetches that section's data whenever the section changes.
   useEffect(() => {
     async function loadSection() {
       try {
@@ -87,7 +87,7 @@ function AdminDashboard() {
     loadSection();
   }, [section, search]);
 
-  // User par action: block, verify ya admin banana. UI foran update hota hai.
+  // Action on a user: block, verify, or make admin. The UI updates immediately.
   async function userAction(person, action) {
     try {
       await api.put("/admin/users/" + person._id + "/" + action);
@@ -106,38 +106,38 @@ function AdminDashboard() {
     );
   }
 
-  // User delete karna, pehle confirm poochta hai.
+  // Deletes a user; asks for confirmation first.
   async function deleteUser(person) {
     if (!window.confirm(person.username + " ko hamesha ke liye delete karen?")) return;
     setUsers(users.filter((item) => item._id !== person._id));
     try {
       await api.delete("/admin/users/" + person._id);
     } catch (error) {
-      // Sample data par sirf list se hat jata hai.
+      // With sample data, it is only removed from the list.
     }
   }
 
-  // Content delete karna moderation se.
+  // Deletes content as a moderation action.
   async function deleteContent(post) {
     setContent(content.filter((item) => item._id !== post._id));
     try {
       await api.delete("/admin/content/" + post._id);
     } catch (error) {
-      // Sample data par sirf list se hat jata hai.
+      // With sample data, it is only removed from the list.
     }
   }
 
-  // Report ka faisla: resolved ya dismissed.
+  // Decision on a report: resolved or dismissed.
   async function decideReport(report, status) {
     setReports(reports.map((item) => (item._id === report._id ? { ...item, status } : item)));
     try {
       await api.put("/admin/reports/" + report._id, { status });
     } catch (error) {
-      // Sample data par sirf status badalta hai.
+      // With sample data, only the status changes.
     }
   }
 
-  // Settings save karna.
+  // Saves the settings.
   async function saveSettings(event) {
     event.preventDefault();
     try {
@@ -173,7 +173,7 @@ function AdminDashboard() {
 
         {section === "overview" && (
           <>
-            {/* Stats cards: desktop 4 columns, choti screen 2 columns */}
+            {/* Stats cards: 4 columns on desktop, 2 columns on small screens */}
             <div className="grid grid-cols-2 gap-3 min-[901px]:grid-cols-4 min-[901px]:gap-4 max-md:gap-2.5">
               <div className={`${cardClass} flex flex-col gap-2 p-[22px] max-md:p-4`}>
                 <span className="text-[13.5px] font-bold text-muted dark:text-night-muted">Total Users</span>
@@ -220,7 +220,7 @@ function AdminDashboard() {
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search users..."
             />
-            {/* Table choti screen par horizontally scroll hoti hai */}
+            {/* The table scrolls horizontally on small screens */}
             <div className="w-full overflow-x-auto">
               <table className="mt-4 w-full border-collapse text-sm max-md:min-w-[640px]">
                 <thead>

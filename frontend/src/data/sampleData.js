@@ -1,6 +1,6 @@
-// Sample data: jab backend khaali ho ya band ho, to UI khaali na lage,
-// is liye yeh demo posts/users dikhte hain. Asli data aate hi yeh hat jata hai.
-// Shape bilkul backend jaisi rakhi hai taake components dono par chal saken.
+// Sample data: when the backend is empty or down, so the UI doesn't look empty,
+// these demo posts/users are shown. As soon as real data arrives, these disappear.
+// The shape is kept exactly like the backend so components work with both.
 
 export const sampleUsers = [
   {
@@ -173,8 +173,8 @@ export const sampleStories = [
   { username: "noah.frames", image: "/images/image_2.jpg" },
 ];
 
-// Sample story groups: shape bilkul backend jaisi hai (user + stories ki list),
-// taake StoriesBar aur StoryViewer dono par chal saken.
+// Sample story groups: the shape is exactly like the backend (user + list of stories),
+// so both StoriesBar and StoryViewer work with it.
 export const sampleStoryGroups = [
   {
     user: sampleUsers[1],

@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { authInputBaseClass, authLabelClass } from "./AuthLayout";
 
-// Input ke andar dikhne wale chhote icons.
+// Small icons shown inside the input.
 const fieldIcons = {
   mail: "M4 6h16v12H4z M4 7l8 6 8-6",
   lock: "M7 11V8a5 5 0 0 1 10 0v3 M5 11h14v9H5z M12 15v2",
   user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z M4 20a8 8 0 0 1 16 0",
 };
 
-// Label, icon aur (password ho to) show/hide button wala input.
-// Login, Signup, Forgot aur Reset sab isi ek component ko use karte hain.
+// Input with a label, icon and (for passwords) a show/hide button.
+// Login, Signup, Forgot and Reset all use this single component.
 function AuthField({
   label,
   icon,
@@ -21,6 +21,7 @@ function AuthField({
   autoComplete,
   hint,
   minLength,
+  maxLength,
 }) {
   const [showPassword, setShowPassword] = useState(false);
   const isPassword = type === "password";
@@ -55,6 +56,7 @@ function AuthField({
           placeholder={placeholder}
           autoComplete={autoComplete}
           minLength={minLength}
+          maxLength={maxLength}
           required
           className={`${authInputBaseClass} ${prefix ? "pl-9" : icon ? "pl-11" : "pl-4"} ${isPassword ? "pr-12" : "pr-4"}`}
         />

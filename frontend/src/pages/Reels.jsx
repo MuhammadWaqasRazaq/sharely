@@ -5,22 +5,23 @@ import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { samplePosts } from "../data/sampleData";
 
-// Reels page: asal video player, Instagram reels jaisa.
-// - Har reel poori screen jitni unchi hai, scroll karne par agli reel
-//   snap hokar rukti hai (scroll-snap Tailwind classes se).
-// - Jo reel screen par hai sirf wahi chalti hai, baaki ruk jati hain.
-//   Yeh IntersectionObserver se pata chalta hai.
-// - Video pehle muted chalti hai (browser ka rule hai), speaker button
-//   se awaaz on hoti hai. Tap = play/pause, double tap = like.
-// - Bari screen par actions video ke side aur comments right side panel;
-//   mobile par actions video ke upar aur comments neeche sheet ban jate hain.
+// Reels page: a full video player, similar to Instagram reels.
+// - Each reel is as tall as the full screen; scrolling snaps
+//   to the next reel (using Tailwind scroll-snap classes).
+// - Only the reel currently on screen plays; the rest pause.
+//   This is detected via IntersectionObserver.
+// - Videos start muted (browser rule); the speaker button
+//   turns sound on. Tap = play/pause, double tap = like.
+// - On large screens, actions sit beside the video and comments open in a right-side panel;
+//   on mobile, actions overlay the video and comments become a bottom sheet.
 
-// Reels ki choti repeated styles.
+// Small repeated styles for reels.
 const reelActionBase =
   "flex flex-col items-center gap-[3px] rounded-2xl border border-line bg-white px-2.5 py-3 text-[13px] font-extrabold dark:border-night-line dark:bg-night-card dark:text-night-text " +
   "max-md:min-w-[46px] max-md:rounded-[14px] max-md:border-white/20 max-md:bg-black/45 max-md:px-[7px] max-md:py-[9px] max-md:text-xs";
 const reelActionCount =
   "text-xs text-muted dark:text-night-muted max-md:text-[11px] max-md:text-white/90";
+const PAGE_SIZE = 10;
 
 function Reels() {
   const { user: me } = useAuth();
@@ -37,20 +38,26 @@ function Reels() {
   const [commentsFor, setCommentsFor] = useState(null);
   const [commentText, setCommentText] = useState("");
   const [toast, setToast] = useState("");
+  const [nextCursor, setNextCursor] = useState(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState(false);
 
   const listRef = useRef(null);
   const videoRefs = useRef({});
   const viewedIds = useRef(new Set());
   const tapTimer = useRef(null);
 
-  // Page khulne par video reels mangta hai, khaali hon to sample reels.
-  // Profile se aaye hon to ?reel=id wali reel se shuru karta hai.
+  // Fetches video reels when the page opens, falling back to sample reels if empty.
+  // If arriving from a profile, starts at the reel specified by ?reel=id.
   useEffect(() => {
     async function loadReels() {
       let list = [];
+      let pageData = null;
       try {
-        const response = await api.get("/posts/reels");
+        const response = await api.get("/posts/reels", { params: { limit: PAGE_SIZE } });
         list = response.data.posts;
+        pageData = response.data;
       } catch (error) {
         list = [];
       }
@@ -58,6 +65,8 @@ function Reels() {
         list = samplePosts.filter((post) => post.type === "reel" && post.video);
       }
       setReels(list);
+      setNextCursor(pageData?.nextCursor || null);
+      setHasMore(Boolean(pageData?.hasMore));
       setLikedIds(
         list
           .filter((reel) => reel.likes?.some((id) => String(id) === String(me?._id)))
@@ -77,8 +86,50 @@ function Reels() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Konsi reel screen par hai, IntersectionObserver batata hai.
-  // Jab reel 60% se zyada dikhe, wahi active ban jati hai.
+  // The next page of reels loads when nearing the end.
+  async function loadMoreReels() {
+    if (loadingMore || !hasMore || !nextCursor) return;
+    setLoadingMore(true);
+    setLoadMoreError(false);
+    try {
+      const response = await api.get("/posts/reels", {
+        params: { limit: PAGE_SIZE, cursor: nextCursor },
+      });
+      const incoming = response.data.posts || [];
+      setReels((old) => {
+        const seen = new Set(old.map((reel) => String(reel._id)));
+        return [...old, ...incoming.filter((reel) => !seen.has(String(reel._id)))];
+      });
+      setLikedIds((old) => [
+        ...new Set([
+          ...old,
+          ...incoming
+            .filter((reel) => reel.likes?.some((id) => String(id) === String(me?._id)))
+            .map((reel) => reel._id),
+        ]),
+      ]);
+      setSavedIds((old) => [
+        ...new Set([...old, ...incoming.filter((reel) => reel.saved).map((reel) => reel._id)]),
+      ]);
+      setNextCursor(response.data.nextCursor || null);
+      setHasMore(Boolean(response.data.hasMore));
+    } catch (error) {
+      setLoadMoreError(true);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!hasMore || loadingMore || !nextCursor || loadMoreError) return;
+    if (reels.length > 0 && activeIndex >= reels.length - 2) {
+      loadMoreReels();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeIndex, reels.length, hasMore, loadingMore, nextCursor, loadMoreError]);
+
+  // IntersectionObserver determines which reel is on screen.
+  // When a reel is more than 60% visible, it becomes active.
   useEffect(() => {
     if (!listRef.current || reels.length === 0) return;
     const observer = new IntersectionObserver(
@@ -95,8 +146,8 @@ function Reels() {
     return () => observer.disconnect();
   }, [reels]);
 
-  // Active reel chalao, baaki sab roko. Aik waqt mein aik hi video.
-  // Reel pehli dafa screen par aaye to views bhi barhao.
+  // Play the active reel and pause the rest. Only one video at a time.
+  // Increment views the first time a reel appears on screen.
   useEffect(() => {
     Object.entries(videoRefs.current).forEach(([index, video]) => {
       if (!video) return;
@@ -118,20 +169,20 @@ function Reels() {
         )
       );
       api.post("/posts/" + reel._id + "/view").catch(() => {
-        // Sample reel par view sirf screen par barhta hai.
+        // Views on sample reels only increment on screen.
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeIndex, reels.length]);
 
-  // Mute/unmute sab videos par lago.
+  // Apply mute/unmute to all videos.
   useEffect(() => {
     Object.values(videoRefs.current).forEach((video) => {
       if (video) video.muted = muted;
     });
   }, [muted]);
 
-  // Keyboard ke up/down arrow se agli/pichli reel.
+  // Keyboard up/down arrows move to the next/previous reel.
   useEffect(() => {
     function onKey(event) {
       if (event.key === "ArrowDown") scrollToReel(activeIndex + 1);
@@ -142,20 +193,20 @@ function Reels() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeIndex, reels.length]);
 
-  // Kisi reel tak scroll karne ka function, up/down button bhi yahi use karte hain.
+  // Function to scroll to a given reel; the up/down buttons use it too.
   function scrollToReel(index, behavior) {
     if (index < 0 || index >= reels.length) return;
     const el = listRef.current?.querySelector('[data-index="' + index + '"]');
     if (el) el.scrollIntoView({ behavior: behavior || "smooth" });
   }
 
-  // Choti si khabar neechay dikhana, maslan "Link copy ho gaya".
+  // Show a small notification at the bottom, e.g. "Link copied".
   function showToast(text) {
     setToast(text);
     setTimeout(() => setToast(""), 2200);
   }
 
-  // Like lagana ya hatana. Double tap par sirf like lagta hai, hat-ta nahi.
+  // Like or unlike. Double tap only likes; it never unlikes.
   async function toggleLike(reel, onlyLike) {
     const alreadyLiked = likedIds.includes(reel._id);
     if (onlyLike && alreadyLiked) return;
@@ -170,12 +221,12 @@ function Reels() {
     try {
       await api.post("/posts/" + reel._id + "/like");
     } catch (error) {
-      // Sample reel par sirf UI badalta hai.
+      // On sample reels only the UI changes.
     }
   }
 
-  // Video par tap: thora intezaar karke play/pause, taake double tap
-  // pehchana ja sake. Double tap par dil wala animation aur like.
+  // Tapping the video: waits briefly before play/pause so double tap
+  // can be detected. Double tap shows the heart animation and likes.
   function handleTap(reel, index) {
     if (tapTimer.current) {
       clearTimeout(tapTimer.current);
@@ -199,35 +250,35 @@ function Reels() {
     }, 260);
   }
 
-  // Save karna ya hatana.
+  // Save or unsave.
   async function toggleSave(reel) {
     const alreadySaved = savedIds.includes(reel._id);
     setSavedIds(alreadySaved ? savedIds.filter((id) => id !== reel._id) : [...savedIds, reel._id]);
-    showToast(alreadySaved ? "Saved se hat gayi" : "Reel save ho gayi");
+    showToast(alreadySaved ? "Removed from saves" : "Reel saved");
     try {
       await api.post("/posts/" + reel._id + "/save");
     } catch (error) {
-      // Sample reel par sirf UI badalta hai.
+      // On sample reels only the UI changes.
     }
   }
 
-  // Share: link copy karo aur share count bhi barhao.
+  // Share: copy the link and increment the share count too.
   async function shareReel(reel) {
     const link = window.location.origin + "/reels?reel=" + reel._id;
     try {
       await navigator.clipboard.writeText(link);
-      showToast("Reel ka link copy ho gaya");
+      showToast("Link copied to clipboard");
     } catch (error) {
       showToast(link);
     }
     try {
       await api.post("/posts/" + reel._id + "/share");
     } catch (error) {
-      // Sample reel par count sirf backend mein nahi barhta.
+      // For sample reels the count only increments locally, not on the backend.
     }
   }
 
-  // Reel walay user ko follow/unfollow karna.
+  // Follow/unfollow the user who posted the reel.
   async function toggleFollow(reel) {
     const userId = String(reel.user?._id);
     const alreadyFollowing = followingIds.includes(userId);
@@ -239,11 +290,11 @@ function Reels() {
     try {
       await api.post("/users/" + userId + (alreadyFollowing ? "/unfollow" : "/follow"));
     } catch (error) {
-      // Sample user par sirf UI badalta hai.
+      // For sample users only the UI changes.
     }
   }
 
-  // Comments panel mein naya comment bhejna.
+  // Send a new comment from the comments panel.
   async function addComment(reel) {
     if (!commentText.trim()) return;
     const text = commentText;
@@ -263,11 +314,11 @@ function Reels() {
     try {
       await api.post("/posts/" + reel._id + "/comments", { text });
     } catch (error) {
-      // Sample reel par comment sirf screen par rehta hai.
+      // Comments on sample reels exist only on screen.
     }
   }
 
-  // Views ko choti shakal mein likhna, maslan 1240 -> 1.2K.
+  // Format view counts compactly, e.g. 1240 -> 1.2K.
   function formatCount(number) {
     if (!number) return "0";
     if (number >= 1000000) return (number / 1000000).toFixed(1) + "M";
@@ -296,7 +347,7 @@ function Reels() {
                 key={reel._id}
               >
                 <div className="relative flex items-end gap-4 max-md:w-full max-md:max-w-[430px] max-md:items-center max-md:justify-center">
-                  {/* Video aur uske upar wala overlay */}
+                  {/* The video and the overlay on top of it */}
                   <div
                     className="relative aspect-[9/16] max-h-[calc(100vh-36px)] w-[min(420px,92vw)] flex-none cursor-pointer overflow-hidden rounded-3xl bg-black max-md:max-h-[calc(100dvh-118px-24px)] max-md:w-full max-md:rounded-[18px]"
                     onClick={() => handleTap(reel, index)}
@@ -398,7 +449,7 @@ function Reels() {
                     )}
                   </div>
 
-                  {/* Like/Comment/Share/Save buttons: desktop par side, mobile par video ke upar */}
+                  {/* Like/Comment/Share/Save buttons: at the side on desktop, over the video on mobile */}
                   <div className="flex flex-col gap-3.5 pb-2 max-md:absolute max-md:bottom-[74px] max-md:right-2.5 max-md:gap-2 max-md:pb-0">
                     <button
                       className={`${reelActionBase} ${liked ? "text-coral max-md:text-[#ff8fa3]" : "max-md:text-white"}`}
@@ -428,10 +479,17 @@ function Reels() {
               </section>
             );
           })}
-          {reels.length === 0 && <p className="p-10 text-center max-md:p-7">Reels load ho rahi hain...</p>}
+          {reels.length === 0 && <p className="p-10 text-center max-md:p-7">Reels loading...</p>}
         </div>
 
-        {/* Upar/neeche wale arrow buttons sirf bari screen par */}
+        {loadingMore && (
+          <div className="pointer-events-none absolute bottom-5 left-1/2 z-[7] flex -translate-x-1/2 items-center gap-2 rounded-full bg-black/65 px-4 py-2 text-xs font-bold text-white">
+            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+            Loading more...
+          </div>
+        )}
+
+        {/* Up/down arrow buttons only on large screens */}
         <div className="absolute right-[26px] top-1/2 z-[5] flex -translate-y-1/2 flex-col gap-2.5 max-md:hidden">
           <button
             className="h-11 w-11 rounded-full border border-line bg-white text-lg font-extrabold dark:border-night-line dark:bg-night-card dark:text-night-text disabled:cursor-not-allowed disabled:opacity-35"
@@ -449,7 +507,7 @@ function Reels() {
           </button>
         </div>
 
-        {/* Comments panel: desktop par right side, mobile par neeche wali sheet */}
+        {/* Comments panel: on the right side on desktop, a bottom sheet on mobile */}
         {activeReel && commentsFor === activeReel._id && (
           <aside className="absolute bottom-[18px] right-[86px] top-[18px] z-[6] flex w-[330px] flex-col overflow-hidden rounded-3xl border border-line bg-white shadow-[0_18px_50px_rgba(60,10,90,0.16)] dark:border-[#2c2145] dark:bg-[#171221] max-md:bottom-2.5 max-md:left-2.5 max-md:right-2.5 max-md:top-auto max-md:h-[62%] max-md:w-auto max-md:rounded-[20px]">
             <div className="flex items-center justify-between border-b border-[#f0ebfa] px-[18px] py-4 dark:border-night-line">
@@ -472,7 +530,7 @@ function Reels() {
                 </div>
               ))}
               {(activeReel.comments || []).length === 0 && (
-                <p className="text-sm text-muted dark:text-night-muted">Pehla comment tum karo.</p>
+                <p className="text-sm text-muted dark:text-night-muted">Please be the first to comment.</p>
               )}
             </div>
             <form
@@ -486,7 +544,7 @@ function Reels() {
                 className="min-w-0 flex-1 rounded-full border border-line bg-surface px-3.5 py-[11px] outline-none focus:border-brand dark:border-[#2c2145] dark:bg-[#211838] dark:text-[#f3f0ff]"
                 value={commentText}
                 onChange={(event) => setCommentText(event.target.value)}
-                placeholder="Comment likho..."
+                placeholder="Write a comment..."
               />
               <button
                 type="submit"

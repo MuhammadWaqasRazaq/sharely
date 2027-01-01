@@ -6,7 +6,16 @@ const mongoose = require("mongoose");
 const userSchema = new mongoose.Schema(
   {
     fullName: { type: String, required: true, trim: true },
-    username: { type: String, required: true, unique: true, trim: true, lowercase: true },
+    username: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+      lowercase: true,
+      minlength: [3, "Username must be at least 3 characters long"],
+      maxlength: [15, "Username cannot be longer than 15 characters"],
+      match: [/^[a-z0-9._]+$/, "Username can only contain letters, numbers, dots and underscores"],
+    },
     email: { type: String, required: true, unique: true, trim: true, lowercase: true },
     password: { type: String, required: true, minlength: 6 },
 

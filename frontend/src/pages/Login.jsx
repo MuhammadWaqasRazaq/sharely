@@ -19,7 +19,7 @@ function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  // Form submit: backend ko login request, phir home page.
+  // Form submit: sends a login request to the backend, then goes to the home page.
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");

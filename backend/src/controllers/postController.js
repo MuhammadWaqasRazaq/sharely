@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const Post = require("../models/Post");
 const User = require("../models/User");
 const createNotification = require("../utils/createNotification");
@@ -5,12 +6,85 @@ const { deleteFromCloudinary } = require("../config/cloudinary");
 
 // This helper joins basic user info to the post,
 // so the frontend doesn't have to look up the username and photo separately.
-function withUser(query) {
-  return query
-    .populate("user", "username fullName profilePic isVerified")
-    .populate("comments.user", "username fullName profilePic")
-    .sort({ createdAt: -1 })
-    .lean();
+// For list endpoints (feed) comments can be skipped and counted separately.
+function withUser(query, { populateComments = true } = {}) {
+  let q = query.populate("user", "username fullName profilePic isVerified");
+  if (populateComments) {
+    q = q.populate("comments.user", "username fullName profilePic");
+  }
+  return q.sort({ createdAt: -1, _id: -1 }).lean();
+}
+
+// Cursor pagination helpers: the cursor stores the last post's createdAt + _id,
+// so the next page starts exactly after that post even when timestamps repeat.
+function parseLimit(value, fallback = 10, max = 30) {
+  const number = Number(value);
+  if (!Number.isFinite(number) || number < 1) return fallback;
+  return Math.min(Math.floor(number), max);
+}
+
+function encodeCursor(post) {
+  const payload = JSON.stringify({ createdAt: post.createdAt, id: String(post._id) });
+  return Buffer.from(payload).toString("base64url");
+}
+
+function decodeCursor(rawCursor) {
+  try {
+    const data = JSON.parse(Buffer.from(String(rawCursor), "base64url").toString("utf8"));
+    if (!data || !data.createdAt || !mongoose.isValidObjectId(data.id)) return null;
+    const createdAt = new Date(data.createdAt);
+    if (Number.isNaN(createdAt.getTime())) return null;
+    return { createdAt, id: new mongoose.Types.ObjectId(data.id) };
+  } catch (error) {
+    return null;
+  }
+}
+
+function withCursor(filter, cursor) {
+  if (!cursor) return filter;
+  return {
+    ...filter,
+    $or: [
+      { createdAt: { $lt: cursor.createdAt } },
+      { createdAt: cursor.createdAt, _id: { $lt: cursor.id } },
+    ],
+  };
+}
+
+// Fetches one extra post to know whether another page exists.
+async function getPaginatedPosts({ req, filter, populateComments = true, excludeComments = false }) {
+  const rawCursor = req.query.cursor;
+  const cursor = rawCursor ? decodeCursor(rawCursor) : null;
+  if (rawCursor && !cursor) return { error: "Invalid cursor" };
+
+  const limit = parseLimit(req.query.limit, 10, 30);
+  const query = Post.find(withCursor(filter, cursor)).limit(limit + 1);
+  if (excludeComments) query.select("-comments");
+  const posts = await withUser(query, { populateComments });
+
+  const hasMore = posts.length > limit;
+  const pagePosts = hasMore ? posts.slice(0, limit) : posts;
+  const nextCursor =
+    hasMore && pagePosts.length > 0 ? encodeCursor(pagePosts[pagePosts.length - 1]) : null;
+
+  return { posts: pagePosts, hasMore, nextCursor };
+}
+
+// Feed posts don't need full comment text until the detail modal is opened.
+// This adds commentsCount separately without loading comment contents.
+async function addCommentCounts(posts) {
+  if (!posts.length) return posts;
+  const ids = posts.map((post) => post._id);
+  const counts = await Post.aggregate([
+    { $match: { _id: { $in: ids } } },
+    { $project: { commentsCount: { $size: { $ifNull: ["$comments", []] } } } },
+  ]);
+  const countById = new Map(counts.map((item) => [String(item._id), item.commentsCount]));
+  return posts.map((post) => ({
+    ...post,
+    comments: [],
+    commentsCount: countById.get(String(post._id)) || 0,
+  }));
 }
 
 // Adds `saved: true/false` to posts based on the logged-in user's savedPosts,
@@ -60,24 +134,50 @@ async function createPost(req, res) {
   }
 }
 
-// GET /api/posts/feed
+// GET /api/posts/feed?limit=10&cursor=...
 // Home feed: my posts and posts from people I follow, newest to oldest.
 async function getFeed(req, res) {
   try {
     const userIds = [req.user._id, ...req.user.following];
-    const posts = await withUser(Post.find({ user: { $in: userIds }, type: "post" }));
-    return res.json({ success: true, posts: withSaved(posts, req.user) });
+    const page = await getPaginatedPosts({
+      req,
+      filter: { user: { $in: userIds }, type: "post" },
+      populateComments: false,
+      excludeComments: true,
+    });
+    if (page.error) {
+      return res.status(400).json({ success: false, message: page.error });
+    }
+
+    // Comments are intentionally excluded from feed query; only their count is sent.
+    const postsWithCounts = await addCommentCounts(page.posts);
+    return res.json({
+      success: true,
+      posts: withSaved(postsWithCounts, req.user),
+      nextCursor: page.nextCursor,
+      hasMore: page.hasMore,
+    });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }
 }
 
-// GET /api/posts/explore
+// GET /api/posts/explore?limit=18&cursor=...
 // Explore page: everyone's posts and reels, so new people and new content are found.
 // Hovering over a reel tile plays a video preview.
 async function getExplore(req, res) {
   try {
-    const posts = withSaved(await withUser(Post.find({})).limit(30), req.user);
+    const page = await getPaginatedPosts({
+      req,
+      filter: {},
+      populateComments: false,
+      excludeComments: true,
+    });
+    if (page.error) {
+      return res.status(400).json({ success: false, message: page.error });
+    }
+
+    const posts = withSaved(await addCommentCounts(page.posts), req.user);
     // Explore grid only shows the image/reel, user name, likes/views and
     // comment count, so full comment objects are not sent here.
     const leanPosts = posts.map((post) => ({
@@ -92,28 +192,41 @@ async function getExplore(req, res) {
       views: post.views,
       likes: post.likes,
       shares: post.shares,
-      comments: post.comments.map((comment) => comment._id),
+      commentsCount: post.commentsCount || 0,
       saved: post.saved,
       createdAt: post.createdAt,
     }));
-    return res.json({ success: true, posts: leanPosts });
+    return res.json({
+      success: true,
+      posts: leanPosts,
+      nextCursor: page.nextCursor,
+      hasMore: page.hasMore,
+    });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }
 }
 
-// GET /api/posts/reels
+// GET /api/posts/reels?limit=10&cursor=...
 // Reels page: only reels with an actual video. Old photo-only reels
 // (empty video) don't appear here, otherwise the player would look blank.
 async function getReels(req, res) {
   try {
-    const reels = withSaved(
-      await withUser(
-        Post.find({ type: "reel", video: { $exists: true, $nin: ["", null] } })
-      ).limit(30),
-      req.user
-    );
-    return res.json({ success: true, posts: reels });
+    const page = await getPaginatedPosts({
+      req,
+      filter: { type: "reel", video: { $exists: true, $nin: ["", null] } },
+    });
+    if (page.error) {
+      return res.status(400).json({ success: false, message: page.error });
+    }
+
+    const reels = withSaved(page.posts, req.user);
+    return res.json({
+      success: true,
+      posts: reels,
+      nextCursor: page.nextCursor,
+      hasMore: page.hasMore,
+    });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error: " + error.message });
   }

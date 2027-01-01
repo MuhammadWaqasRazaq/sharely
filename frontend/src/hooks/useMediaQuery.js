@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 
-// Kisi bhi CSS media query ko React mein use karne ka chota hook.
-// Maslan: useMediaQuery("(max-width: 768px)") mobile par true deta hai.
-// Layout badalne wale kaam (jaise Messages mein chat list vs chat window)
-// ke liye JS ko bhi pata hona chahiye ke screen choti hai ya bari.
+// A small hook to use any CSS media query in React.
+// For example: useMediaQuery("(max-width: 768px)") returns true on mobile.
+// For layout-changing logic (like chat list vs chat window in Messages),
+// JS also needs to know whether the screen is small or large.
 function useMediaQuery(query) {
   const [matches, setMatches] = useState(() =>
     typeof window === "undefined" ? false : window.matchMedia(query).matches
@@ -12,7 +12,7 @@ function useMediaQuery(query) {
   useEffect(() => {
     const mediaQuery = window.matchMedia(query);
 
-    // Screen size badalne par state taza rakho.
+    // Keep the state fresh when the screen size changes.
     function handleChange(event) {
       setMatches(event.matches);
     }

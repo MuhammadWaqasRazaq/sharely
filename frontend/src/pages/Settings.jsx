@@ -5,8 +5,8 @@ import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { btnPillLight, pageColumn } from "../ui";
 
-// Settings page: private account, dark mode aur logout.
-// Dark mode html ke data-theme se chalta hai aur localStorage mein save rehta hai.
+// Settings page: private account, dark mode, and logout.
+// Dark mode works through the html data-theme attribute and is saved in localStorage.
 const toggleRow =
   "mt-[18px] flex items-center justify-between gap-5 border-t border-[#f0ebfa] py-4 dark:border-night-line max-[520px]:gap-3";
 const toggleHint = "mt-[3px] block font-medium text-[#9ca3af]";
@@ -21,24 +21,24 @@ function Settings() {
   );
   const [message, setMessage] = useState("");
 
-  // Dark mode on/off: html par data-theme lagta hai, Tailwind ka dark: variant chalta hai.
+  // Dark mode on/off: sets data-theme on html, which activates Tailwind's dark: variant.
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", darkMode ? "dark" : "light");
     localStorage.setItem("sharely-theme", darkMode ? "dark" : "light");
   }, [darkMode]);
 
-  // Private account toggle: backend mein save ho jata hai.
+  // Private account toggle: saved in the backend.
   async function handlePrivateToggle(value) {
     setIsPrivate(value);
     try {
       await api.put("/users/profile", { isPrivate: value });
-      setMessage(value ? "Account private ho gaya" : "Account public ho gaya");
+      setMessage(value ? "Account is private now" : "Account is public now");
     } catch (error) {
-      setMessage("Save nahi ho saka, backend chal raha hai?");
+      setMessage("Not able to save changes?");
     }
   }
 
-  // Logout: backend cookie khatam, socket band, login page par wapis.
+  // Logout: clears the backend cookie, closes the socket, and returns to the login page.
   async function handleLogout() {
     await logout();
     navigate("/login");
@@ -57,7 +57,7 @@ function Settings() {
           <label className={`${toggleRow} border-t-0`}>
             <span>
               <b>Private account</b>
-              <small className={toggleHint}>Sirf approved followers tumhari posts aur stories dekh sakenge</small>
+              <small className={toggleHint}>Only approved followers can see your posts and stories</small>
             </span>
             <input
               type="checkbox"
@@ -70,7 +70,7 @@ function Settings() {
           <label className={toggleRow}>
             <span>
               <b>Dark mode</b>
-              <small className={toggleHint}>Kaala background, aankhon ke liye asaan</small>
+              <small className={toggleHint}>Dark background, easier on the eyes</small>
             </span>
             <input
               type="checkbox"
@@ -83,7 +83,7 @@ function Settings() {
           <label className={toggleRow}>
             <span>
               <b>Edit profile</b>
-              <small className={toggleHint}>Naam, bio, website aur photo badlo</small>
+              <small className={toggleHint}>Name, bio, website and photo changes</small>
             </span>
             <Link to="/edit-profile" className={btnPillLight}>
               Open

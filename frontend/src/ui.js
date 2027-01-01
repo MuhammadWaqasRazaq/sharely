@@ -1,5 +1,5 @@
-// Baar baar use hone wali Tailwind class strings aik jagah.
-// Is se components saaf rehte hain aur rang/design badalna asaan hota hai.
+// Frequently used Tailwind class strings in one place.
+// This keeps components clean and makes changing colors/design easy.
 
 export const cardClass =
   "rounded-3xl border border-line bg-white shadow-card dark:border-night-line dark:bg-night-card";
@@ -8,7 +8,7 @@ export const cardClass =
 export const fieldClass =
   "rounded-[14px] border border-line bg-surface px-4 outline-none focus:border-brand focus:bg-white dark:border-night-line dark:bg-night-surface dark:text-night-text dark:focus:border-brand dark:focus:bg-night-card";
 
-// Gol search input
+// Round search input
 export const searchClass =
   "h-12 w-full rounded-full border border-line bg-surface px-5 outline-none focus:border-brand focus:bg-white dark:border-night-line dark:bg-night-surface dark:text-night-text dark:focus:border-brand dark:focus:bg-night-card";
 

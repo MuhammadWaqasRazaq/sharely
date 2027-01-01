@@ -5,10 +5,10 @@ import { useAuth } from "../context/AuthContext";
 import { sampleStoryGroups } from "../data/sampleData";
 import StoryViewer from "./StoryViewer";
 
-// StoriesBar home feed ke upar wali rings wali patti hai.
-// Pehla ring tumhara hai: photo chuno to story lag jati hai.
-// Baaki rings par click karne se StoryViewer khulta hai.
-// Na dekhi story ka ring rang-daar, dekhi hui ka gray.
+// StoriesBar is the row of rings above the home feed.
+// The first ring is yours: choose a photo and it becomes a story.
+// Clicking the other rings opens the StoryViewer.
+// Unseen story rings are colorful, seen ones are gray.
 function StoriesBar() {
   const { user: me } = useAuth();
   const [groups, setGroups] = useState([]);
@@ -16,7 +16,7 @@ function StoriesBar() {
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef(null);
 
-  // Stories backend se lao, khaali hon to sample stories dikhao.
+  // Load stories from the backend; if empty, show sample stories.
   async function loadStories() {
     try {
       const response = await api.get("/stories");
@@ -30,17 +30,17 @@ function StoriesBar() {
     }
   }
 
-  // Page khulne par stories lao.
+  // Load stories when the page opens.
   useEffect(() => {
     loadStories();
   }, []);
 
-  // Meri apni story hai ya nahi, pehla ring usi hisaab se dikhta hai.
+  // Whether this is my own story; the first ring is shown accordingly.
   const myGroup = groups.find((group) => String(group.user._id) === String(me?._id));
   const otherGroups = groups.filter((group) => String(group.user._id) !== String(me?._id));
   const orderedGroups = myGroup ? [myGroup, ...otherGroups] : otherGroups;
 
-  // Photo chunne par: pehle upload, phir story banao, phir list dobara lao.
+  // On choosing a photo: upload first, then create the story, then reload the list.
   async function handleAddStory(event) {
     const file = event.target.files[0];
     if (!file) return;
@@ -61,7 +61,7 @@ function StoriesBar() {
     }
   }
 
-  // Story dekhne ke baad ring gray karne ke liye local halat badal do.
+  // Update local state to gray the ring after a story is viewed.
   function markSeen(userId, storyId) {
     if (!me?._id || String(userId) === String(me._id)) return;
     setGroups((oldGroups) =>
@@ -93,7 +93,7 @@ function StoriesBar() {
     );
   }
 
-  // Ring ka daira: unseen ho to gradient, warna gray.
+  // Ring circle: gradient if unseen, otherwise gray.
   const ringClass = (hasUnseen) =>
     `relative h-[66px] w-[66px] rounded-full p-[3px] max-md:h-[58px] max-md:w-[58px] ${
       hasUnseen ? "bg-gradient-to-br from-brand to-coral" : "bg-[#e5e7eb]"
@@ -102,7 +102,7 @@ function StoriesBar() {
   return (
     <>
       <div className="no-scrollbar flex gap-5 overflow-x-auto rounded-3xl border border-line bg-white p-5 shadow-card dark:border-night-line dark:bg-night-card max-md:gap-3.5 max-md:p-3.5">
-        {/* Mera ring: story hai to click par khulegi, + dabao to nayi lagegi */}
+        {/* My ring: opens on click if a story exists, pressing + adds a new one */}
         <div className="flex-none text-center">
           <div
             className={

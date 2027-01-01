@@ -6,7 +6,7 @@ import { uploadImage } from "../services/upload";
 import { useAuth } from "../context/AuthContext";
 import { btnGradient, btnPillLight, fieldClass, pageColumn } from "../ui";
 
-// Edit Profile page: naam, bio, website, photo aur private account ki setting.
+// Edit Profile page: name, bio, website, photo, and private account setting.
 const labelClass = "mb-[7px] mt-3.5 text-[13px] font-bold";
 
 function EditProfile() {
@@ -20,7 +20,7 @@ function EditProfile() {
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
 
-  // Save button: saari tabdeelian backend ko bhejta hai.
+  // Save button: sends all changes to the backend.
   async function handleSave(event) {
     event.preventDefault();
     setSaving(true);
@@ -46,9 +46,9 @@ function EditProfile() {
             <img src={profilePic} alt="Profile" className="h-[68px] w-[68px] rounded-full object-cover" />
             <div>
               <b>@{user?.username}</b>
-              <p className="text-sm text-muted dark:text-night-muted">Nayi photo upload karo ya URL likho</p>
+              <p className="text-sm text-muted dark:text-night-muted">Edit your profile information</p>
               <label className={`${btnPillLight} mt-2.5 inline-block cursor-pointer`}>
-                Photo upload karo
+                upload new photo
                 <input
                   type="file"
                   accept="image/*"
@@ -96,7 +96,7 @@ function EditProfile() {
             <span>
               <b>Private account</b>
               <small className="mt-[3px] block font-medium text-[#9ca3af]">
-                Sirf approved followers tumhari posts dekh sakenge
+                Only followers can see your posts and stories. <br />
               </small>
             </span>
             <input

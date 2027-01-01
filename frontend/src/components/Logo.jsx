@@ -1,7 +1,7 @@
 import { useId } from "react";
 
-// Sharely ka logo mark: gradient rounded tile jis mein white S aur do share nodes hain.
-// Sidebar, mobile header aur auth pages sab isi ek component ko use karte hain.
+// Sharely logo mark: a gradient rounded tile with a white S and two share nodes.
+// Sidebar, mobile header and auth pages all use this single component.
 export function LogoMark({ className = "h-10 w-10" }) {
   const rawId = useId();
   const gradientId = "sharely-gradient-" + rawId.replace(/:/g, "");

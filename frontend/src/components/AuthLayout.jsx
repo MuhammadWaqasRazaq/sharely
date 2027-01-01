@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 import LogoMark from "./Logo";
 
-// Login, Signup, Forgot Password aur Reset Password charon ka same layout.
-// Screen ke center mein rounded card: left par logo + tagline + bari illustration,
-// right par form. Choti screen par illustration compact ho jati hai.
+// Same layout for Login, Signup, Forgot Password and Reset Password.
+// A rounded card centered on screen: on the left logo + tagline + big illustration,
+// on the right the form. On small screens the illustration becomes compact.
 function AuthLayout({ description, children }) {
   return (
     <div className="flex h-[100dvh] items-center justify-center overflow-hidden bg-[#F6F3FF] p-3 dark:bg-night sm:p-5 lg:p-6">
@@ -84,7 +84,7 @@ function AuthLayout({ description, children }) {
   );
 }
 
-// Auth forms ke andar bar bar use hone wali classes.
+// Classes used repeatedly inside auth forms.
 export const authFormClass = "flex w-full flex-col";
 export const authTitleClass =
   "font-display text-[30px] font-extrabold leading-tight tracking-[-0.8px] text-ink dark:text-night-text max-[520px]:text-[25px]";
