@@ -15,6 +15,8 @@ const CATEGORIES = [
   { label: "Food & Coffee", pattern: /food|coffee|chai|espresso|cafe|breakfast|brunch|lunch|dinner|bakery|friends/i },
 ];
 
+const PAGE_SIZE = 18;
+
 // Explore page: upar search, neechay photos ki grid.
 // Search mein naam likho to users bhi milte hain.
 function Explore() {
@@ -22,19 +24,55 @@ function Explore() {
   const [search, setSearch] = useState("");
   const [foundUsers, setFoundUsers] = useState([]);
   const [activeCategory, setActiveCategory] = useState("For You");
+  const [nextCursor, setNextCursor] = useState(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState(false);
 
-  // Page khulne par explore posts mangta hai, khaali hon to sample dikhata hai.
+  // Page khulne par explore posts ka pehla page mangta hai, khaali hon to sample dikhata hai.
   useEffect(() => {
     async function loadExplore() {
       try {
-        const response = await api.get("/posts/explore");
-        setPosts(response.data.posts.length > 0 ? response.data.posts : samplePosts);
+        const response = await api.get("/posts/explore", { params: { limit: PAGE_SIZE } });
+        const data = response.data;
+        if (data.posts?.length > 0) {
+          setPosts(data.posts);
+          setNextCursor(data.nextCursor || null);
+          setHasMore(Boolean(data.hasMore));
+        } else {
+          setPosts(samplePosts);
+          setHasMore(false);
+        }
       } catch (error) {
         setPosts(samplePosts);
+        setHasMore(false);
       }
     }
     loadExplore();
   }, []);
+
+  // Agla page load karke grid mein add karta hai.
+  async function loadMorePosts() {
+    if (loadingMore || !hasMore || !nextCursor) return;
+    setLoadingMore(true);
+    setLoadMoreError(false);
+    try {
+      const response = await api.get("/posts/explore", {
+        params: { limit: PAGE_SIZE, cursor: nextCursor },
+      });
+      const data = response.data;
+      setPosts((old) => {
+        const seen = new Set(old.map((post) => String(post._id)));
+        return [...old, ...(data.posts || []).filter((post) => !seen.has(String(post._id)))];
+      });
+      setNextCursor(data.nextCursor || null);
+      setHasMore(Boolean(data.hasMore));
+    } catch (error) {
+      setLoadMoreError(true);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   // Search likhne par backend se users dhoondta hai.
   async function handleSearch(event) {
@@ -149,7 +187,7 @@ function Explore() {
               >
                 <img src={post.imageUrl} alt={post.caption} className="block aspect-square w-full object-cover" />
                 <div className={overlays}>
-                  ♥ {post.likes?.length || 0} &nbsp; Comment {post.comments?.length || 0}
+                  ♥ {post.likes?.length || 0} &nbsp; Comment {post.commentsCount ?? post.comments?.length ?? 0}
                 </div>
               </Link>
             )
@@ -159,6 +197,21 @@ function Explore() {
           <p className="py-8 text-center text-sm text-muted dark:text-night-muted">
             No posts in this category yet.
           </p>
+        )}
+        {hasMore && (
+          <div className="flex justify-center py-6">
+            <button
+              type="button"
+              onClick={loadMorePosts}
+              disabled={loadingMore}
+              className="flex items-center gap-2 rounded-full border border-line bg-white px-5 py-2.5 text-[13.5px] font-bold text-ink transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-60 dark:border-night-line dark:bg-night-card dark:text-night-text dark:hover:bg-night-surface"
+            >
+              {loadingMore && (
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-brand" />
+              )}
+              {loadingMore ? "Loading..." : loadMoreError ? "Try again" : "Load more"}
+            </button>
+          </div>
         )}
       </main>
     </AppLayout>

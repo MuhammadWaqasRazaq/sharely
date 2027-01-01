@@ -67,6 +67,10 @@ router.post("/", protect, createPost);
  *   get:
  *     tags: [Posts]
  *     summary: Home feed (your posts and posts from users you follow)
+ *     description: Cursor paginated. Use ?limit=10&cursor=<nextCursor> for the next page.
+ *     parameters:
+ *       - { in: query, name: limit, schema: { type: integer, maximum: 30, default: 10 }, description: Posts per page }
+ *       - { in: query, name: cursor, schema: { type: string }, description: nextCursor from the previous response }
  *     responses:
  *       200:
  *         description: Feed posts
@@ -89,7 +93,10 @@ router.get("/feed", protect, getFeed);
  * /posts/explore:
  *   get:
  *     tags: [Posts]
- *     summary: Explore feed (latest posts and reels from everyone, max 30)
+ *     summary: Explore feed (latest posts and reels from everyone, cursor paginated)
+ *     parameters:
+ *       - { in: query, name: limit, schema: { type: integer, maximum: 30, default: 10 }, description: Posts per page }
+ *       - { in: query, name: cursor, schema: { type: string }, description: nextCursor from the previous response }
  *     responses:
  *       200:
  *         description: Explore posts
@@ -112,7 +119,10 @@ router.get("/explore", protect, getExplore);
  * /posts/reels:
  *   get:
  *     tags: [Posts]
- *     summary: Reels feed (video reels only, max 30)
+ *     summary: Reels feed (video reels only, cursor paginated)
+ *     parameters:
+ *       - { in: query, name: limit, schema: { type: integer, maximum: 30, default: 10 }, description: Reels per page }
+ *       - { in: query, name: cursor, schema: { type: string }, description: nextCursor from the previous response }
  *     responses:
  *       200:
  *         description: Reels

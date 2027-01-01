@@ -24,6 +24,11 @@ function PostCard({ post, onDelete }) {
   const [saved, setSaved] = useState(Boolean(post.saved));
   const [shareCount, setShareCount] = useState(post.shares || 0);
   const [comments, setComments] = useState(post.comments || []);
+  const [commentCount, setCommentCount] = useState(
+    post.commentsCount ?? post.comments?.length ?? 0
+  );
+  const [detailsLoaded, setDetailsLoaded] = useState(Boolean(post.comments?.length));
+  const [commentsLoading, setCommentsLoading] = useState(false);
   const [commentText, setCommentText] = useState("");
   const [showComments, setShowComments] = useState(false);
   const [showDetail, setShowDetail] = useState(false);
@@ -169,6 +174,25 @@ function PostCard({ post, onDelete }) {
     if (onDelete) onDelete(post._id);
   }
 
+  // Detail modal kholta hai aur feed summary se poore comments alag se mangwata hai.
+  async function openDetail() {
+    setShowDetail(true);
+    if (detailsLoaded || isSample) return;
+
+    setDetailsLoaded(true);
+    setCommentsLoading(true);
+    try {
+      const response = await api.get("/posts/" + post._id);
+      const fullPost = response.data.post;
+      setComments(fullPost.comments || []);
+      setCommentCount(fullPost.comments?.length ?? fullPost.commentsCount ?? 0);
+    } catch (error) {
+      setDetailsLoaded(false);
+    } finally {
+      setCommentsLoading(false);
+    }
+  }
+
   // Comment bhejna: likha hua comment list mein foran dikhta hai,
   // backend par bhi save ho jata hai agar asli post hai.
   async function handleComment(event) {
@@ -181,11 +205,13 @@ function PostCard({ post, onDelete }) {
       likes: [],
     };
     setComments([...comments, newComment]);
+    setCommentCount((count) => count + 1);
     setCommentText("");
     if (!isSample) {
       try {
         const response = await api.post("/posts/" + post._id + "/comments", { text: newComment.text });
-        setComments(response.data.post.comments);
+        setComments(response.data.post.comments || []);
+        setCommentCount(response.data.post.comments?.length ?? commentCount + 1);
       } catch (error) {
         // Sample data par comment sirf screen par rehta hai.
       }
@@ -330,11 +356,11 @@ function PostCard({ post, onDelete }) {
           </svg>
           {likeCount}
         </button>
-        <button className={actionButton} onClick={() => setShowDetail(true)}>
+        <button className={actionButton} onClick={openDetail}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={actionIcon}>
             <path d="M4 5h16v11H9l-5 4z" />
           </svg>
-          {comments.length}
+          {commentCount}
         </button>
         <div className="relative">
           <button className={actionButton} onClick={() => setShowShareMenu(!showShareMenu)}>
@@ -375,9 +401,9 @@ function PostCard({ post, onDelete }) {
         className="mt-3 text-[14.5px] leading-[1.55] max-md:text-sm"
       />
 
-      {comments.length > 0 && !showComments && (
-        <p className="mt-2 cursor-pointer text-sm text-[#9ca3af]" onClick={() => setShowDetail(true)}>
-          View all {comments.length} comments
+      {commentCount > 0 && !showComments && (
+        <p className="mt-2 cursor-pointer text-sm text-[#9ca3af]" onClick={openDetail}>
+          View all {commentCount} comments
         </p>
       )}
 
@@ -419,7 +445,13 @@ function PostCard({ post, onDelete }) {
               <p className="mt-2 text-sm text-muted dark:text-night-muted">
                 {likeCount} likes · {shareCount} shares
               </p>
-              {commentsList()}
+              {commentsLoading ? (
+                <p className="mt-3.5 border-t border-[#f0ebfa] pt-4 text-sm text-muted dark:border-night-line dark:text-night-muted">
+                  Loading comments...
+                </p>
+              ) : (
+                commentsList()
+              )}
             </div>
           </div>
         </div>

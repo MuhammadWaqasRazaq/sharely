@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import AppLayout from "../components/AppLayout";
 import RightPanel from "../components/RightPanel";
 import PostCard from "../components/PostCard";
@@ -6,30 +6,81 @@ import api from "../services/api";
 import { samplePosts } from "../data/sampleData";
 import StoriesBar from "../components/StoriesBar";
 
+const PAGE_SIZE = 10;
+
 // Home page: left sidebar, beech mein stories aur feed, right par suggested users.
-// Feed backend se aati hai; backend khaali ho to sample posts dikhte hain.
+// Feed backend se page-by-page aati hai; backend khaali ho to sample posts dikhte hain.
 function Home() {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [nextCursor, setNextCursor] = useState(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState(false);
+  const loadMoreRef = useRef(null);
 
-  // Page khulne par feed mangta hai.
+  // Page khulne par feed ka pehla page mangta hai.
   useEffect(() => {
     async function loadFeed() {
       try {
-        const response = await api.get("/posts/feed");
-        if (response.data.posts.length > 0) {
-          setPosts(response.data.posts);
+        const response = await api.get("/posts/feed", { params: { limit: PAGE_SIZE } });
+        const data = response.data;
+        if (data.posts?.length > 0) {
+          setPosts(data.posts);
+          setNextCursor(data.nextCursor || null);
+          setHasMore(Boolean(data.hasMore));
         } else {
           setPosts(samplePosts.filter((post) => post.type === "post"));
+          setHasMore(false);
         }
       } catch (error) {
         setPosts(samplePosts.filter((post) => post.type === "post"));
+        setHasMore(false);
       } finally {
         setLoading(false);
       }
     }
     loadFeed();
   }, []);
+
+  // Agla page (cursor ke baad wale posts) load karta hai.
+  async function loadMore() {
+    if (loadingMore || !hasMore || !nextCursor) return;
+    setLoadingMore(true);
+    setLoadMoreError(false);
+    try {
+      const response = await api.get("/posts/feed", {
+        params: { limit: PAGE_SIZE, cursor: nextCursor },
+      });
+      const data = response.data;
+      setPosts((old) => {
+        const seen = new Set(old.map((post) => String(post._id)));
+        return [...old, ...(data.posts || []).filter((post) => !seen.has(String(post._id)))];
+      });
+      setNextCursor(data.nextCursor || null);
+      setHasMore(Boolean(data.hasMore));
+    } catch (error) {
+      setLoadMoreError(true);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  // Page ke neeche sentinel dikhte hi agla page khud load ho jata hai.
+  useEffect(() => {
+    const target = loadMoreRef.current;
+    if (!target || !hasMore || loadingMore || loadMoreError) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) loadMore();
+      },
+      { rootMargin: "300px" }
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasMore, nextCursor, loadingMore, loadMoreError]);
 
   return (
     <AppLayout>
@@ -44,6 +95,22 @@ function Home() {
         {posts.map((post) => (
           <PostCard key={post._id} post={post} />
         ))}
+
+        {hasMore && (
+          <div ref={loadMoreRef} className="flex justify-center py-6">
+            <button
+              type="button"
+              onClick={loadMore}
+              disabled={loadingMore}
+              className="flex items-center gap-2 rounded-full border border-line bg-white px-5 py-2.5 text-[13.5px] font-bold text-ink transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-60 dark:border-night-line dark:bg-night-card dark:text-night-text dark:hover:bg-night-surface"
+            >
+              {loadingMore && (
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-brand" />
+              )}
+              {loadingMore ? "Loading..." : loadMoreError ? "Try again" : "Load more posts"}
+            </button>
+          </div>
+        )}
       </main>
 
       <RightPanel />

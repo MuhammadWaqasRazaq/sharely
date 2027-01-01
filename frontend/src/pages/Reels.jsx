@@ -21,6 +21,7 @@ const reelActionBase =
   "max-md:min-w-[46px] max-md:rounded-[14px] max-md:border-white/20 max-md:bg-black/45 max-md:px-[7px] max-md:py-[9px] max-md:text-xs";
 const reelActionCount =
   "text-xs text-muted dark:text-night-muted max-md:text-[11px] max-md:text-white/90";
+const PAGE_SIZE = 10;
 
 function Reels() {
   const { user: me } = useAuth();
@@ -37,6 +38,10 @@ function Reels() {
   const [commentsFor, setCommentsFor] = useState(null);
   const [commentText, setCommentText] = useState("");
   const [toast, setToast] = useState("");
+  const [nextCursor, setNextCursor] = useState(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState(false);
 
   const listRef = useRef(null);
   const videoRefs = useRef({});
@@ -48,9 +53,11 @@ function Reels() {
   useEffect(() => {
     async function loadReels() {
       let list = [];
+      let pageData = null;
       try {
-        const response = await api.get("/posts/reels");
+        const response = await api.get("/posts/reels", { params: { limit: PAGE_SIZE } });
         list = response.data.posts;
+        pageData = response.data;
       } catch (error) {
         list = [];
       }
@@ -58,6 +65,8 @@ function Reels() {
         list = samplePosts.filter((post) => post.type === "reel" && post.video);
       }
       setReels(list);
+      setNextCursor(pageData?.nextCursor || null);
+      setHasMore(Boolean(pageData?.hasMore));
       setLikedIds(
         list
           .filter((reel) => reel.likes?.some((id) => String(id) === String(me?._id)))
@@ -76,6 +85,48 @@ function Reels() {
     loadReels();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Agla page reels end ke qareeb pohanchne par load hota hai.
+  async function loadMoreReels() {
+    if (loadingMore || !hasMore || !nextCursor) return;
+    setLoadingMore(true);
+    setLoadMoreError(false);
+    try {
+      const response = await api.get("/posts/reels", {
+        params: { limit: PAGE_SIZE, cursor: nextCursor },
+      });
+      const incoming = response.data.posts || [];
+      setReels((old) => {
+        const seen = new Set(old.map((reel) => String(reel._id)));
+        return [...old, ...incoming.filter((reel) => !seen.has(String(reel._id)))];
+      });
+      setLikedIds((old) => [
+        ...new Set([
+          ...old,
+          ...incoming
+            .filter((reel) => reel.likes?.some((id) => String(id) === String(me?._id)))
+            .map((reel) => reel._id),
+        ]),
+      ]);
+      setSavedIds((old) => [
+        ...new Set([...old, ...incoming.filter((reel) => reel.saved).map((reel) => reel._id)]),
+      ]);
+      setNextCursor(response.data.nextCursor || null);
+      setHasMore(Boolean(response.data.hasMore));
+    } catch (error) {
+      setLoadMoreError(true);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!hasMore || loadingMore || !nextCursor || loadMoreError) return;
+    if (reels.length > 0 && activeIndex >= reels.length - 2) {
+      loadMoreReels();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeIndex, reels.length, hasMore, loadingMore, nextCursor, loadMoreError]);
 
   // Konsi reel screen par hai, IntersectionObserver batata hai.
   // Jab reel 60% se zyada dikhe, wahi active ban jati hai.
@@ -430,6 +481,13 @@ function Reels() {
           })}
           {reels.length === 0 && <p className="p-10 text-center max-md:p-7">Reels load ho rahi hain...</p>}
         </div>
+
+        {loadingMore && (
+          <div className="pointer-events-none absolute bottom-5 left-1/2 z-[7] flex -translate-x-1/2 items-center gap-2 rounded-full bg-black/65 px-4 py-2 text-xs font-bold text-white">
+            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+            Loading more...
+          </div>
+        )}
 
         {/* Upar/neeche wale arrow buttons sirf bari screen par */}
         <div className="absolute right-[26px] top-1/2 z-[5] flex -translate-y-1/2 flex-col gap-2.5 max-md:hidden">

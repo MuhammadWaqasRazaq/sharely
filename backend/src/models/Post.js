@@ -52,6 +52,10 @@ const postSchema = new mongoose.Schema(
   }
 );
 
+// Pagination queries sort by createdAt + _id and filter feed posts by user/type.
+postSchema.index({ createdAt: -1, _id: -1 });
+postSchema.index({ user: 1, type: 1, createdAt: -1, _id: -1 });
+
 // The model creates the "posts" collection in the database.
 const Post = mongoose.model("Post", postSchema);
 
