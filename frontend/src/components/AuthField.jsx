@@ -21,6 +21,7 @@ function AuthField({
   autoComplete,
   hint,
   minLength,
+  maxLength,
 }) {
   const [showPassword, setShowPassword] = useState(false);
   const isPassword = type === "password";
@@ -55,6 +56,7 @@ function AuthField({
           placeholder={placeholder}
           autoComplete={autoComplete}
           minLength={minLength}
+          maxLength={maxLength}
           required
           className={`${authInputBaseClass} ${prefix ? "pl-9" : icon ? "pl-11" : "pl-4"} ${isPassword ? "pr-12" : "pr-4"}`}
         />

@@ -9,6 +9,10 @@ import AuthLayout, {
 } from "../components/AuthLayout";
 import AuthField from "../components/AuthField";
 
+const USERNAME_PATTERN = /^[a-z0-9._]+$/;
+const USERNAME_MIN = 3;
+const USERNAME_MAX = 15;
+
 // Signup page: naya account banane ka form, design login page jaisa hi hai.
 function Signup() {
   const [fullName, setFullName] = useState("");
@@ -25,6 +29,16 @@ function Signup() {
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
+
+    if (username.length < USERNAME_MIN || username.length > USERNAME_MAX) {
+      setError(`Username must be between ${USERNAME_MIN} and ${USERNAME_MAX} characters long.`);
+      return;
+    }
+
+    if (!USERNAME_PATTERN.test(username)) {
+      setError("Username can only contain letters, numbers, dots and underscores.");
+      return;
+    }
 
     if (password.length < 6) {
       setError("Password must be at least 6 characters long.");
@@ -74,10 +88,19 @@ function Signup() {
           prefix="@"
           type="text"
           value={username}
-          onChange={(event) => setUsername(event.target.value.replace(/^@/, "").replace(/\s/g, ""))}
+          onChange={(event) =>
+            setUsername(
+              event.target.value
+                .replace(/^@/, "")
+                .toLowerCase()
+                .replace(/[^a-z0-9._]/g, "")
+                .slice(0, USERNAME_MAX)
+            )
+          }
           placeholder="maya.lin"
           autoComplete="username"
-          hint="This is how friends will find you on Sharely."
+          maxLength={USERNAME_MAX}
+          hint={`${USERNAME_MIN}-${USERNAME_MAX} characters. Letters, numbers, dots and underscores only.`}
         />
 
         <AuthField

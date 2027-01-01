@@ -71,11 +71,11 @@ function ForgotPassword() {
         />
 
         <button type="submit" className={`${btnGradient} mt-5.5`} disabled={submitting}>
-          {submitting ? "Bhej rahe hain..." : "Send reset link"}
+          {submitting ? "Sending..." : "Send reset link"}
         </button>
 
         <p className="mt-6.5 text-center text-sm text-muted dark:text-night-muted">
-          Password yaad aa gaya hai? <Link to="/login">Log in</Link>
+          Remember your password? <Link to="/login">Log in</Link>
         </p>
       </form>
     </AuthLayout>

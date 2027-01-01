@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { useRealtime } from "../context/RealtimeContext";
+import Caption from "./Caption";
 
 // PostCard aik post ka poora card hai: header, photo, like/comment/share/save, caption.
 // Double-click like, post detail modal, share menu aur options menu bhi isi mein hain.
@@ -368,9 +369,11 @@ function PostCard({ post, onDelete }) {
         </button>
       </div>
 
-      <p className="mt-3 text-[14.5px] leading-[1.55] max-md:text-sm">
-        <b>{post.user?.username}</b> {post.caption}
-      </p>
+      <Caption
+        username={post.user?.username}
+        caption={post.caption}
+        className="mt-3 text-[14.5px] leading-[1.55] max-md:text-sm"
+      />
 
       {comments.length > 0 && !showComments && (
         <p className="mt-2 cursor-pointer text-sm text-[#9ca3af]" onClick={() => setShowDetail(true)}>

@@ -44,7 +44,25 @@ async function registerUser(req, res) {
       return res.status(400).json({ success: false, message: "Password must be at least 6 characters long" });
     }
 
-    const userExists = await User.findOne({ $or: [{ email }, { username }] });
+    const normalizedUsername = String(username).trim().toLowerCase();
+    if (normalizedUsername.length < 3 || normalizedUsername.length > 15) {
+      return res.status(400).json({
+        success: false,
+        message: "Username must be between 3 and 15 characters long",
+      });
+    }
+
+    if (!/^[a-z0-9._]+$/.test(normalizedUsername)) {
+      return res.status(400).json({
+        success: false,
+        message: "Username can only contain letters, numbers, dots and underscores",
+      });
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const userExists = await User.findOne({
+      $or: [{ email: normalizedEmail }, { username: normalizedUsername }],
+    });
     if (userExists) {
       return res.status(400).json({ success: false, message: "Email or username already exists" });
     }
@@ -54,8 +72,8 @@ async function registerUser(req, res) {
 
     const user = await User.create({
       fullName,
-      username,
-      email,
+      username: normalizedUsername,
+      email: normalizedEmail,
       password: hashedPassword,
     });
 

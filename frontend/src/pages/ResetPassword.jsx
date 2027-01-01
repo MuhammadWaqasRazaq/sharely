@@ -92,7 +92,7 @@ function ResetPassword() {
         </button>
 
         <p className="mt-6.5 text-center text-sm text-muted dark:text-night-muted">
-          Link expire ho gaya? <Link to="/forgot-password">New link request</Link>
+          Link expired? <Link to="/forgot-password">New link request</Link>
         </p>
       </form>
     </AuthLayout>
