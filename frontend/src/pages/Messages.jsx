@@ -474,50 +474,58 @@ function Messages() {
                 {messages.map((message) => (
                   <div
                     key={message._id}
-                    className={`group flex max-w-[68%] flex-col max-md:max-w-[84%] max-[520px]:max-w-[90%] ${
+                    className={`group flex min-w-0 max-w-[72%] flex-col max-md:max-w-[85%] max-[520px]:max-w-[92%] ${
                       message.mine ? "items-end self-end" : "items-start self-start"
                     }`}
                   >
                     <div
-                      className={`max-w-full rounded-[20px] px-[17px] py-3 text-[14.5px] leading-[1.5] max-md:text-sm ${
+                      className={`min-w-0 max-w-full rounded-[18px] px-4 py-2.5 text-[14.5px] leading-[1.45] max-md:text-sm ${
                         message.mine
-                          ? "rounded-br-[6px] bg-gradient-to-r from-brand to-coral text-white"
-                          : "rounded-bl-[6px] bg-lavender text-ink dark:bg-night-lavender dark:text-night-text"
+                          ? "rounded-br-[5px] bg-brand text-white shadow-[0_6px_18px_rgba(124,58,237,0.22)]"
+                          : "rounded-bl-[5px] border border-[#e9e4f7] bg-white text-ink shadow-[0_2px_8px_rgba(60,10,90,0.05)] dark:border-night-line dark:bg-night-surface dark:text-night-text"
                       }`}
                     >
                       {message.isDeleted ? (
-                        <i>This message was deleted</i>
+                        <span className={message.mine ? "italic text-white/75" : "italic text-muted dark:text-night-muted"}>
+                          This message was deleted
+                        </span>
                       ) : (
                         <>
                           {message.storyImage && (
                             <img
-                              className="mb-1.5 block w-[110px] max-w-full rounded-[14px] opacity-95"
+                              className="mb-2 block w-[120px] max-w-full rounded-xl object-cover"
                               src={message.storyImage}
                               alt="Story"
                             />
                           )}
                           {message.image && (
                             <img
-                              className="mb-1.5 block w-[240px] max-w-full rounded-[14px] max-md:w-[200px]"
+                              className="mb-2 block w-[240px] max-w-full rounded-xl object-cover max-md:w-[200px]"
                               src={message.image}
                               alt="Photo"
                             />
                           )}
-                          {message.text}
+                          {message.text && (
+                            <span className="block whitespace-pre-wrap break-words">{message.text}</span>
+                          )}
                         </>
                       )}
-                      <span className="mt-[5px] block text-right text-[11px] opacity-75">
+                      <span
+                        className={`mt-1 flex items-center justify-end gap-1 text-[10.5px] leading-none ${
+                          message.mine ? "text-white/75" : "text-muted dark:text-night-muted"
+                        }`}
+                      >
                         {formatTime(message.createdAt)}
                         {message.mine && !message.isDeleted && (
-                          <span className={message.isRead ? "font-black text-[#7dd3fc] opacity-100" : ""}>
-                            {message.isRead ? " ✓✓" : " ✓"}
+                          <span className={message.isRead ? "font-bold text-[#bae6fd]" : ""}>
+                            {message.isRead ? "✓✓" : "✓"}
                           </span>
                         )}
                       </span>
                     </div>
 
                     {message.reactions?.length > 0 && (
-                      <div className="-mt-2 rounded-full border border-line bg-white px-[9px] py-0.5 text-[13px] dark:border-night-line dark:bg-night-card">
+                      <div className="-mt-2 rounded-full border border-line bg-white px-[9px] py-0.5 text-[13px] shadow-sm dark:border-night-line dark:bg-night-card">
                         {message.reactions.map((reaction, index) => (
                           <span key={index}>{reaction.emoji}</span>
                         ))}
@@ -555,7 +563,7 @@ function Messages() {
                   </div>
                 ))}
                 {activeIsTyping && (
-                  <div className="self-start rounded-[20px] rounded-bl-[6px] bg-lavender px-[17px] py-3 text-sm italic text-muted dark:bg-night-lavender dark:text-night-muted">
+                  <div className="self-start rounded-[18px] rounded-bl-[5px] border border-[#e9e4f7] bg-white px-4 py-2.5 text-sm italic text-muted shadow-[0_2px_8px_rgba(60,10,90,0.05)] dark:border-night-line dark:bg-night-surface dark:text-night-muted">
                     typing...
                   </div>
                 )}
