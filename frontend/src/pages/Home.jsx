@@ -36,7 +36,11 @@ function Home() {
       <main className="mx-auto w-full max-w-[640px] flex-1 p-8 max-lg:p-6 max-md:p-4 max-[520px]:p-3">
         <StoriesBar />
 
-        {loading && <p className="p-10 text-center max-md:p-7">Feed load ho rahi hai...</p>}
+        {loading && (
+          <div className="flex items-center justify-center p-10 max-md:p-7" role="status" aria-label="Loading feed">
+            <span className="h-9 w-9 animate-spin rounded-full border-[3px] border-line border-t-brand dark:border-night-line dark:border-t-coral" />
+          </div>
+        )}
         {posts.map((post) => (
           <PostCard key={post._id} post={post} />
         ))}

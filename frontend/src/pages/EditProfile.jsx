@@ -46,9 +46,9 @@ function EditProfile() {
             <img src={profilePic} alt="Profile" className="h-[68px] w-[68px] rounded-full object-cover" />
             <div>
               <b>@{user?.username}</b>
-              <p className="text-sm text-muted dark:text-night-muted">Nayi photo upload karo ya URL likho</p>
+              <p className="text-sm text-muted dark:text-night-muted">Edit your profile information</p>
               <label className={`${btnPillLight} mt-2.5 inline-block cursor-pointer`}>
-                Photo upload karo
+                upload new photo
                 <input
                   type="file"
                   accept="image/*"
@@ -96,7 +96,7 @@ function EditProfile() {
             <span>
               <b>Private account</b>
               <small className="mt-[3px] block font-medium text-[#9ca3af]">
-                Sirf approved followers tumhari posts dekh sakenge
+                Only followers can see your posts and stories. <br />
               </small>
             </span>
             <input
