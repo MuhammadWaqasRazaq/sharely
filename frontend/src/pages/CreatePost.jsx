@@ -49,7 +49,7 @@ function CreatePost() {
       setImageUrl(result.url);
       setImagePublicId(result.publicId);
     } catch (err) {
-      setError("Photo upload nahi hui, backend chal raha hai?");
+      setError("Photo not uploaded. Try again later or use a smaller size image.");
     } finally {
       setUploading(false);
       event.target.value = "";
@@ -63,7 +63,7 @@ function CreatePost() {
     if (!file) return;
     setError("");
     if (file.size > 50 * 1024 * 1024) {
-      setError("Video 50 MB se bari hai, choti video chuno");
+      setError("Video size should be less than 50 MB. Please select a smaller video.");
       event.target.value = "";
       return;
     }
@@ -77,7 +77,7 @@ function CreatePost() {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          "Video upload nahi hui, mp4/webm/mov aur 50 MB se choti rakho"
+          "Video not uploaded. Please use a supported format (mp4/webm/mov) and a file smaller than 50 MB."
       );
       setVideoUrl("");
     } finally {
@@ -92,7 +92,7 @@ function CreatePost() {
     setError("");
     setSharing(true);
     if (type === "reel" && (!videoUrl || videoUrl.startsWith("blob:"))) {
-      setError("Pehle reel ki video upload karo");
+      setError("Please upload a reel video before sharing.");
       setSharing(false);
       return;
     }
@@ -199,8 +199,8 @@ function CreatePost() {
               {uploading && type !== "reel"
                 ? "Upload ho rahi hai..."
                 : type === "reel"
-                  ? "Thumbnail photo upload karo"
-                  : "Apni photo upload karo"}
+                  ? "upload thumbnail"
+                  : "Upload photo (Post/Story)"}
             </button>
             <input
               ref={fileInputRef}

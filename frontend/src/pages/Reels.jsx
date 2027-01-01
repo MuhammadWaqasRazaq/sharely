@@ -254,7 +254,7 @@ function Reels() {
   async function toggleSave(reel) {
     const alreadySaved = savedIds.includes(reel._id);
     setSavedIds(alreadySaved ? savedIds.filter((id) => id !== reel._id) : [...savedIds, reel._id]);
-    showToast(alreadySaved ? "Saved se hat gayi" : "Reel save ho gayi");
+    showToast(alreadySaved ? "Removed from saves" : "Reel saved");
     try {
       await api.post("/posts/" + reel._id + "/save");
     } catch (error) {
@@ -267,7 +267,7 @@ function Reels() {
     const link = window.location.origin + "/reels?reel=" + reel._id;
     try {
       await navigator.clipboard.writeText(link);
-      showToast("Reel ka link copy ho gaya");
+      showToast("Link copied to clipboard");
     } catch (error) {
       showToast(link);
     }
@@ -479,7 +479,7 @@ function Reels() {
               </section>
             );
           })}
-          {reels.length === 0 && <p className="p-10 text-center max-md:p-7">Reels load ho rahi hain...</p>}
+          {reels.length === 0 && <p className="p-10 text-center max-md:p-7">Reels loading...</p>}
         </div>
 
         {loadingMore && (
@@ -530,7 +530,7 @@ function Reels() {
                 </div>
               ))}
               {(activeReel.comments || []).length === 0 && (
-                <p className="text-sm text-muted dark:text-night-muted">Pehla comment tum karo.</p>
+                <p className="text-sm text-muted dark:text-night-muted">Please be the first to comment.</p>
               )}
             </div>
             <form
@@ -544,7 +544,7 @@ function Reels() {
                 className="min-w-0 flex-1 rounded-full border border-line bg-surface px-3.5 py-[11px] outline-none focus:border-brand dark:border-[#2c2145] dark:bg-[#211838] dark:text-[#f3f0ff]"
                 value={commentText}
                 onChange={(event) => setCommentText(event.target.value)}
-                placeholder="Comment likho..."
+                placeholder="Write a comment..."
               />
               <button
                 type="submit"
