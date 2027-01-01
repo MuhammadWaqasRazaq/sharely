@@ -5,10 +5,10 @@ import api from "../services/api";
 import { uploadImageWithId, uploadVideo } from "../services/upload";
 import { btnChip, btnGradient, chipActive, errorBox, fieldClass, pageColumn } from "../ui";
 
-// Create page: Post/Story ke liye photo, Reel ke liye asal video.
-// File pehle upload hoti hai (Cloudinary ya local, backend ka faisla),
-// URL aur publicId milta hai, phir wahi post/reel/story mein save hota hai.
-// Bari screen par preview left aur form right; mobile par upar-neeche.
+// Create page: a photo for Post/Story, an actual video for Reel.
+// The file is uploaded first (Cloudinary or local, decided by the backend),
+// then the URL and publicId are returned and saved into the post/reel/story.
+// On large screens the preview is on the left and the form on the right; on mobile they stack vertically.
 const demoImages = [
   "/images/image_3.jpg",
   "/images/image_4.jpg",
@@ -56,8 +56,8 @@ function CreatePost() {
     }
   }
 
-  // Reel ki video chunna: pehle preview ke liye local link banao,
-  // phir upload karo aur progress dikhao. Duration preview se milti hai.
+  // Picks the reel video: first create a local link for preview,
+  // then upload and show progress. Duration is read from the preview.
   async function handleVideoPick(event) {
     const file = event.target.files[0];
     if (!file) return;
@@ -86,7 +86,7 @@ function CreatePost() {
     }
   }
 
-  // Share button: type ke hisaab se post, reel ya story banata hai.
+  // Share button: creates a post, reel, or story based on the selected type.
   async function handleShare(event) {
     event.preventDefault();
     setError("");
@@ -225,7 +225,7 @@ function CreatePost() {
             </div>
           </div>
 
-          {/* Right: type, caption, location aur share button */}
+          {/* Right: type, caption, location, and share button */}
           <div className="flex flex-col">
             {error && <p className={errorBox}>{error}</p>}
 

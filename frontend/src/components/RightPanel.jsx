@@ -4,15 +4,15 @@ import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { sampleUsers } from "../data/sampleData";
 
-// RightPanel home ke right side wala hissa hai:
-// apni profile aur Suggested users Follow button ke saath.
-// 1200px se choti screen par yeh panel chhup jata hai (jagah feed ko milti hai).
+// RightPanel is the right-side section of the home page:
+// your own profile and suggested users with a Follow button.
+// On screens narrower than 1200px this panel hides (giving the space to the feed).
 function RightPanel() {
   const { user } = useAuth();
   const [suggested, setSuggested] = useState([]);
   const [followingIds, setFollowingIds] = useState([]);
 
-  // Page khulne par backend se suggested users mangta hai.
+  // Fetches suggested users from the backend when the page opens.
   useEffect(() => {
     async function loadSuggested() {
       try {
@@ -25,7 +25,7 @@ function RightPanel() {
     loadSuggested();
   }, []);
 
-  // Follow/Unfollow: UI foran badalta hai, backend ko bhi bata deta hai.
+  // Follow/Unfollow: the UI updates immediately and the backend is notified too.
   async function toggleFollow(person) {
     const isFollowing = followingIds.includes(person._id);
     setFollowingIds(
@@ -36,7 +36,7 @@ function RightPanel() {
     try {
       await api.post("/users/" + person._id + (isFollowing ? "/unfollow" : "/follow"));
     } catch (error) {
-      // Sample user par backend nahi hota, UI phir bhi badal jata hai.
+      // Sample users have no backend, but the UI still updates.
     }
   }
 

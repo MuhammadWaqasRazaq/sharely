@@ -19,8 +19,8 @@ import Messages from "./pages/Messages";
 import AdminDashboard from "./pages/AdminDashboard";
 import Settings from "./pages/Settings";
 
-// AppRoutes: jab tak auth check chal raha hai (page load/refresh par),
-// "Loading..." text ke bajaye branded splash screen dikhati hai.
+// AppRoutes: while the auth check is running (on page load/refresh),
+// shows the branded splash screen instead of "Loading..." text.
 function AppRoutes() {
   const { loading } = useAuth();
 
@@ -51,9 +51,9 @@ function AppRoutes() {
   );
 }
 
-// App ka kaam sirf pages ke (routes) batana hai.
-// Login/Signup opened hain, baaki sab pages sirf login user dekh sakta hai,
-// aur /admin sirf admin role wala user.
+// App's job is just to declare the pages (routes).
+// Login/Signup are open, all other pages can only be seen by a logged-in user,
+// and /admin only by a user with the admin role.
 function App() {
   return (
     <AuthProvider>

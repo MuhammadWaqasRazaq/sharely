@@ -17,8 +17,8 @@ const CATEGORIES = [
 
 const PAGE_SIZE = 18;
 
-// Explore page: upar search, neechay photos ki grid.
-// Search mein naam likho to users bhi milte hain.
+// Explore page: search on top, photo grid below.
+// Typing a name in the search also finds users.
 function Explore() {
   const [posts, setPosts] = useState([]);
   const [search, setSearch] = useState("");
@@ -29,7 +29,7 @@ function Explore() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState(false);
 
-  // Page khulne par explore posts ka pehla page mangta hai, khaali hon to sample dikhata hai.
+  // Fetches the first page of explore posts when the page opens; shows samples if empty.
   useEffect(() => {
     async function loadExplore() {
       try {
@@ -51,7 +51,7 @@ function Explore() {
     loadExplore();
   }, []);
 
-  // Agla page load karke grid mein add karta hai.
+  // Loads the next page and adds it to the grid.
   async function loadMorePosts() {
     if (loadingMore || !hasMore || !nextCursor) return;
     setLoadingMore(true);
@@ -74,7 +74,7 @@ function Explore() {
     }
   }
 
-  // Search likhne par backend se users dhoondta hai.
+  // Searches for users via the backend as text is typed in the search box.
   async function handleSearch(event) {
     const value = event.target.value;
     setSearch(value);

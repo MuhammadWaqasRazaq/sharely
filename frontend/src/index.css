@@ -1,10 +1,10 @@
-/* Sharely styling Tailwind CSS v4 se hoti hai.
-   Yahan sirf theme tokens (colors, fonts, shadows), base rules aur do choti
-   utilities hain. Baaki saari styling components ke andar Tailwind classes se hai. */
+/* Sharely styling is done with Tailwind CSS v4.
+   Here are only theme tokens (colors, fonts, shadows), base rules and two small
+   utilities. All other styling is done with Tailwind classes inside the components. */
 
 @import "tailwindcss";
 
-/* Dark mode HTML ke data-theme attribute se chalta hai (Settings page). */
+/* Dark mode works via the HTML data-theme attribute (Settings page). */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme {
@@ -21,7 +21,7 @@
   --color-ink: #111827;
   --color-muted: #6b7280;
 
-  /* Dark theme colors (Settings page se on hota hai) */
+  /* Dark theme colors (turned on from the Settings page) */
   --color-night: #12101c;
   --color-night-card: #1c1930;
   --color-night-line: #322d52;
@@ -49,7 +49,7 @@
     font-family: var(--font-display);
   }
 
-  /* Links default brand color, lekin Tailwind classes usay override kar sakti hain. */
+  /* Links default to brand color, but Tailwind classes can override it. */
   a {
     @apply font-bold text-brand;
   }
@@ -58,7 +58,7 @@
     cursor: pointer;
   }
 
-  /* Mobile inputs par iOS zoom na ho. */
+  /* Prevent iOS zoom on mobile inputs. */
   input,
   textarea {
     font-size: 16px;
@@ -72,7 +72,7 @@
   }
 }
 
-/* Horizontal scroll wali patti (stories, chips) mein scrollbar na dikhe. */
+/* Hide the scrollbar in horizontal scroll strips (stories, chips). */
 @utility no-scrollbar {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -82,7 +82,7 @@
   }
 }
 
-/* Post par double-click karne se dil ka animation. */
+/* Heart animation when double-clicking a post. */
 @keyframes heart-pop {
   0% {
     transform: scale(0.3);
@@ -102,7 +102,7 @@
   }
 }
 
-/* Splash screen ke gradient dots ki wave animation. */
+/* Wave animation for the splash screen's gradient dots. */
 @keyframes splash-dot {
   0%,
   80%,
@@ -120,7 +120,7 @@
   animation: splash-dot 1.1s ease-in-out infinite;
 }
 
-/* Live toast ka halka slide-up. */
+/* Subtle slide-up for the live toast. */
 @keyframes toast-in {
   from {
     opacity: 0;

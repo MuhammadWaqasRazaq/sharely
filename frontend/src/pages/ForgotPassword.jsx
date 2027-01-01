@@ -10,8 +10,8 @@ import AuthLayout, {
 } from "../components/AuthLayout";
 import { btnGradient, errorBox, successBox } from "../ui";
 
-// Forgot Password page: user apna email ya username deta hai,
-// backend usay email par password reset ka link bhejta hai.
+// Forgot Password page: the user provides their email or username,
+// and the backend sends a password reset link to their email.
 function ForgotPassword() {
   const [emailOrUsername, setEmailOrUsername] = useState("");
   const [message, setMessage] = useState("");
@@ -19,8 +19,8 @@ function ForgotPassword() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  // Form submit: backend ko reset link ki request jati hai.
-  // Jawab hamesha generic hota hai, account ho ya na ho.
+  // Form submit: requests a reset link from the backend.
+  // The response is always generic, whether or not the account exists.
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
@@ -31,7 +31,7 @@ function ForgotPassword() {
     try {
       const response = await api.post("/auth/forgot-password", { emailOrUsername });
       setMessage(response.data.message);
-      // Sirf development mode mein backend reset link jawab mein bhi deta hai.
+      // Only in development mode does the backend also return the reset link in the response.
       if (response.data.devResetUrl) {
         setDevResetUrl(response.data.devResetUrl);
       }

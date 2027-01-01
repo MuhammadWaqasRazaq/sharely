@@ -7,11 +7,11 @@ import { useAuth } from "../context/AuthContext";
 import { samplePosts, sampleUsers } from "../data/sampleData";
 import { btnPillGradient, btnPillLight, cardClass, pageColumn } from "../ui";
 
-// Profile page dono ke liye hai: apni profile (/profile)
-// aur doosre user ki profile (/profile/username) Follow button ke saath.
-// Bari screen par photo left aur info right; mobile par sab center mein upar-neeche.
+// Profile page serves both cases: your own profile (/profile)
+// and another user's profile (/profile/username) with a Follow button.
+// On large screens the photo is on the left and info on the right; on mobile everything is centered and stacked.
 
-// Profile page ki apni choti styles.
+// Small styles specific to the profile page.
 const profileGrid = "mt-[18px] grid grid-cols-3 gap-3.5 max-md:gap-2.5 max-[520px]:gap-1.5";
 const gridImage = "aspect-square w-full rounded-[18px] object-cover max-md:rounded-[14px] max-[520px]:rounded-[10px]";
 const tabBase = "-mt-px border-t-2 px-1 py-[15px] text-sm font-bold max-[520px]:text-[13.5px]";
@@ -60,7 +60,7 @@ function Profile() {
     });
   }
 
-  // Page khulne par profile mangta hai. Backend khaali ho to sample profile dikhta hai.
+  // Fetches the profile when the page opens. If the backend is empty, a sample profile is shown.
   useEffect(() => {
     async function loadProfile() {
       const targetUsername = username || me?.username;
@@ -129,8 +129,8 @@ function Profile() {
     };
   }, [tab, isMyProfile]);
 
-  // Follow/Unfollow button backend ko bata deta hai.
-  // Private account ho to backend request bhejta hai, button "Requested" ban jata hai.
+  // The Follow/Unfollow button notifies the backend.
+  // If the account is private, the backend sends a request and the button becomes "Requested".
   async function toggleFollow() {
     try {
       if (following) {
@@ -183,7 +183,7 @@ function Profile() {
   return (
     <AppLayout>
       <main className="mx-auto w-full max-w-245 flex-1 p-8 max-lg:p-6 max-md:p-4 max-[520px]:p-3">
-        {/* Upar wala hissa: photo + naam/stats/bio */}
+        {/* Top section: photo + name/stats/bio */}
         <div className="flex items-start gap-11 px-2.5 pb-6 pt-2 max-md:flex-col max-md:items-center max-md:gap-4.5 max-md:px-0 max-md:pb-4.5 max-md:text-center">
           <div className="h-37.5 w-37.5 flex-none rounded-full bg-linear-to-br from-brand to-coral p-1 max-lg:h-30 max-lg:w-30 max-md:h-26 max-md:w-26 max-[520px]:h-22 max-[520px]:w-22">
             <img
@@ -242,7 +242,7 @@ function Profile() {
           </div>
         </div>
 
-        {/* Followers / Following list (click par khulti hai) */}
+        {/* Followers / Following list (opens on click) */}
         {showFollowList && (
           <div className={`${cardClass} mb-5.5 p-5 max-[520px]:rounded-[18px] max-[520px]:p-3.5`}>
             <div className="mb-2 flex items-center justify-between">

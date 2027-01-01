@@ -10,8 +10,8 @@ import AuthLayout, {
 } from "../components/AuthLayout";
 import { btnGradient, errorBox } from "../ui";
 
-// Reset Password page: email walay link se khulta hai (/reset-password/:token).
-// Naya password save hotay hi user seedha login ho jata hai.
+// Reset Password page: opened from the link in the email (/reset-password/:token).
+// As soon as the new password is saved, the user is logged in automatically.
 function ResetPassword() {
   const { token } = useParams();
   const [password, setPassword] = useState("");
@@ -23,7 +23,7 @@ function ResetPassword() {
   const { resetPassword } = useAuth();
   const navigate = useNavigate();
 
-  // Submit se pehle dono password check karte hain, phir backend ko bhejte hain.
+  // Checks both passwords before submitting, then sends them to the backend.
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
@@ -48,7 +48,7 @@ function ResetPassword() {
     }
   }
 
-  // Password field + andar Show/Hide button.
+  // Password field with a Show/Hide button inside.
   function passwordField(value, setValue, placeholder) {
     return (
       <div className="relative flex">

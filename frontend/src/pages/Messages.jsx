@@ -9,13 +9,13 @@ import { useRealtime } from "../context/RealtimeContext";
 import { sampleUsers } from "../data/sampleData";
 import useMediaQuery from "../hooks/useMediaQuery";
 
-// Messages page ab real-time hai:
-// - Message socket se jata hai, doosre ki screen par foran aata hai
+// Messages page is now real-time:
+// - Messages are sent over the socket and appear instantly on the other person's screen
 // - Typing indicator, online green dot, seen tick (✓✓)
-// - Photo bhejna, emoji picker, reaction, apna message delete
-// - Chat search aur naya message ke liye user search
-// - Bari screen par list aur chat sath sath; mobile par aik waqt mein aik
-// Socket band ho to REST API fallback se message phir bhi chala jata hai.
+// - Sending photos, emoji picker, reactions, deleting your own message
+// - Chat search and user search for starting a new message
+// - List and chat side by side on large screens; one at a time on mobile
+// If the socket is down, messages still go through via the REST API fallback.
 
 const sampleConversations = [
   { user: sampleUsers[2], lastMessage: "Maya, tumhari Kyoto wali post boht achi thi!", unread: 2 },
@@ -32,7 +32,7 @@ const sampleChat = [
 const EMOJIS = ["😀", "😂", "😍", "🥰", "😎", "🤔", "👍", "❤️", "🔥", "🎉", "😢", "🙏"];
 const REACTION_EMOJIS = ["❤️", "😂", "😮", "😢", "👍"];
 
-// Chat page ki choti repeated styles.
+// Small repeated styles for the chat page.
 const chatSearch =
   "mb-3 h-11 w-full rounded-full border border-line bg-surface px-5 outline-none focus:border-brand focus:bg-white dark:border-night-line dark:bg-night-surface dark:text-night-text dark:focus:border-brand dark:focus:bg-night-card";
 const chatRowBase =
@@ -40,7 +40,7 @@ const chatRowBase =
 const composerInput =
   "h-12 min-w-0 flex-1 rounded-full border border-line bg-surface px-[19px] text-[14.5px] outline-none focus:border-brand focus:bg-white dark:border-night-line dark:bg-night-surface dark:text-night-text max-md:h-11 max-md:px-3.5";
 
-// Time ko chota sa dikhata hai, masalan 9:41 PM.
+// Shows the time in a compact format, for example 9:41 PM.
 function formatTime(dateValue) {
   if (!dateValue) return "";
   return new Date(dateValue).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -53,12 +53,11 @@ function Messages() {
   const targetUsername = searchParams.get("user");
   const [conversations, setConversations] = useState([]);
   const [activeUser, setActiveUser] = useState(null);
-  // Mobile par pehle sirf chat list dikhti hai, chat par click karne se window khulti hai.
+  // On mobile, only the chat list shows at first; clicking a chat opens the conversation window.
   const [mobileChatOpen, setMobileChatOpen] = useState(false);
   const isMobile = useMediaQuery("(max-width: 768px)");
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState("");
-  const [search, setSearch] = useState("");
   const [newChatSearch, setNewChatSearch] = useState("");
   const [searchResults, setSearchResults] = useState([]);
   const [showEmoji, setShowEmoji] = useState(false);
@@ -67,13 +66,13 @@ function Messages() {
   const typingTimer = useRef(null);
   const messagesEndRef = useRef(null);
   const photoInputRef = useRef(null);
-  // Socket listener ko hamesha taza activeUser chahiye, is liye ref mein rakha hai.
+  // The socket listener always needs the latest activeUser, so it is kept in a ref.
   const activeUserRef = useRef(null);
   activeUserRef.current = activeUser;
 
   const isOnline = (userId) => onlineUsers.includes(String(userId));
 
-  // Page khulne par chat list mangta hai, khaali ho to sample chats dikhata hai.
+  // Fetches the chat list when the page opens, falling back to sample chats if it is empty.
   useEffect(() => {
     async function loadConversations() {
       try {
@@ -105,7 +104,7 @@ function Messages() {
           }
         }
 
-        // Bari screen par pehli chat khud khul jati hai, mobile par list hi rehti hai.
+        // On large screens the first chat opens automatically; on mobile the list stays visible.
         if (list[0] && !isMobile) openChat(list[0].user, list);
       } catch (error) {
         setConversations(sampleConversations);
@@ -119,13 +118,13 @@ function Messages() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isMobile, targetUsername]);
 
-  // Socket ke live events: naya message, typing, seen, delete, reaction.
+  // Live socket events: new message, typing, seen, delete, reaction.
   useEffect(() => {
     const socket = getSocket();
     if (!socket) return;
 
-    // Naya message aaya: khuli chat ka hai to foran dikhao aur seen batao,
-    // warna chat list mein unread badge barhao.
+    // A new message arrived: if it belongs to the open chat, show it immediately and mark it seen;
+    // otherwise increment the unread badge in the chat list.
     function onNewMessage(message) {
       const senderId = String(message.sender);
       if (activeUserRef.current && String(activeUserRef.current._id) === senderId) {
@@ -141,18 +140,18 @@ function Messages() {
         );
       }
     }
-    // Doosra likh raha hai to "typing..." dikhao.
+    // Show "typing..." when the other person is typing.
     function onTyping(userId) {
       setTypingUserId(String(userId));
     }
     function onStopTyping() {
       setTypingUserId(null);
     }
-    // Mere bheje messages seen ho gaye, tick neelay kar do.
+    // My sent messages were seen; turn the ticks blue.
     function onSeen() {
       setMessages((old) => old.map((message) => ({ ...message, isRead: true })));
     }
-    // Doosre ne apna message delete kiya, yahan bhi "deleted" dikhao.
+    // The other person deleted their message; show "deleted" here too.
     function onDeleted(messageId) {
       setMessages((old) =>
         old.map((message) =>
@@ -162,7 +161,7 @@ function Messages() {
         )
       );
     }
-    // Reaction badla, us message par naya reaction dikhao.
+    // Reaction changed; show the updated reaction on that message.
     function onReaction({ messageId, reactions }) {
       setMessages((old) =>
         old.map((message) =>
@@ -187,13 +186,13 @@ function Messages() {
     };
   }, []);
 
-  // Naya message aane par chat khud neechay scroll ho jaye.
+  // Auto-scroll the chat to the bottom when a new message arrives.
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, typingUserId]);
 
-  // Kisi chat par click karne se us user ke messages load hote hain
-  // aur us chat ka unread badge khatam ho jata hai.
+  // Clicking a chat loads that user's messages
+  // and clears that chat's unread badge.
   async function openChat(person, currentList) {
     setActiveUser(person);
     setMobileChatOpen(true);
@@ -210,7 +209,7 @@ function Messages() {
           mine: String(message.sender) === String(me?._id),
         }))
       );
-      // Sidebar badge bhi taza kar do.
+      // Refresh the sidebar badge too.
       const chats = await api.get("/messages/conversations");
       setUnreadMessages(chats.data.conversations.reduce((sum, chat) => sum + chat.unread, 0));
     } catch (error) {
@@ -218,9 +217,9 @@ function Messages() {
     }
   }
 
-  // Message bhejna: pehle socket se (real-time), socket na ho to REST se.
-  // Screen par message foran dikhta hai, backend se tasdeeq aane par
-  // asal ID lag jati hai taake delete/react kaam kare.
+  // Sending a message: first via socket (real-time), or via REST if the socket is unavailable.
+  // The message appears on screen instantly, and once the backend confirms it
+  // receives its real ID so delete/react work.
   async function sendChatMessage(payload) {
     const tempId = "temp-" + Date.now();
     setMessages((old) => [...old, { _id: tempId, ...payload, mine: true, reactions: [] }]);
@@ -250,11 +249,11 @@ function Messages() {
         )
       );
     } catch (error) {
-      // Sample chat par message sirf screen par rehta hai.
+      // Messages in sample chats exist only on screen.
     }
   }
 
-  // Send button / Enter: likha hua message bhejta hai.
+  // Send button / Enter: sends the typed message.
   function handleSend(event) {
     event.preventDefault();
     if (!text.trim() || !activeUser) return;
@@ -264,7 +263,7 @@ function Messages() {
     getSocket()?.emit("stopTyping", activeUser._id);
   }
 
-  // Photo bhejna: pehle upload, phir photo message.
+  // Sending a photo: upload first, then send the photo message.
   async function handlePhoto(event) {
     const file = event.target.files[0];
     if (!file) return;
@@ -277,7 +276,7 @@ function Messages() {
     event.target.value = "";
   }
 
-  // Likhne par doosre ko typing batao, 1.5 second rukne par band batao.
+  // Notify the other person while typing, and stop after a 1.5 second pause.
   function handleTyping(value) {
     setText(value);
     const socket = getSocket();
@@ -287,7 +286,7 @@ function Messages() {
     typingTimer.current = setTimeout(() => socket.emit("stopTyping", activeUser._id), 1500);
   }
 
-  // Apna message delete karna.
+  // Delete your own message.
   async function handleDelete(message) {
     setMessages((old) =>
       old.map((item) =>
@@ -297,11 +296,11 @@ function Messages() {
     try {
       await api.delete("/messages/message/" + message._id);
     } catch (error) {
-      // Sample message sirf screen se delete hota hai.
+      // Sample messages are only deleted from the screen.
     }
   }
 
-  // Message par emoji reaction lagana ya hatana.
+  // Add or remove an emoji reaction on a message.
   async function handleReact(message, emoji) {
     setReactingTo(null);
     try {
@@ -312,7 +311,7 @@ function Messages() {
         )
       );
     } catch (error) {
-      // Sample message par reaction sirf screen par dikhta hai.
+      // Reactions on sample messages are only shown on screen.
       setMessages((old) =>
         old.map((item) =>
           item._id === message._id
@@ -323,7 +322,7 @@ function Messages() {
     }
   }
 
-  // Naye message ke liye user search karna.
+  // Search users to start a new message.
   async function handleNewChatSearch(value) {
     setNewChatSearch(value);
     if (!value.trim()) {
@@ -342,7 +341,7 @@ function Messages() {
     }
   }
 
-  // Search se user chuna: chat kholo, list mein na ho to jod do.
+  // Pick a user from search: open the chat and add them to the list if not already there.
   function startChat(person) {
     setNewChatSearch("");
     setSearchResults([]);
@@ -352,12 +351,9 @@ function Messages() {
     openChat(person);
   }
 
-  const visibleConversations = conversations.filter((chat) =>
-    chat.user.username.toLowerCase().includes(search.toLowerCase())
-  );
   const activeIsTyping = activeUser && typingUserId === String(activeUser._id);
 
-  // Online green dot har avatar ke kone par.
+  // Online green dot at the corner of each avatar.
   function onlineDot(userId) {
     if (!isOnline(userId)) return null;
     return (
@@ -368,19 +364,13 @@ function Messages() {
   return (
     <AppLayout>
       <main className="grid min-w-0 flex-1 grid-cols-[340px_1fr] max-lg:grid-cols-[290px_1fr] max-md:block">
-        {/* Left: chat list (mobile par jab chat khuli ho to chhup jati hai) */}
+        {/* Left: chat list (hidden on mobile while a chat is open) */}
         <div
           className={`relative p-7 after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-gradient-to-b after:from-transparent after:via-[#e7e0f7] after:to-transparent dark:after:via-[#2e2850] max-md:p-5 max-md:after:hidden ${
             mobileChatOpen ? "max-md:hidden" : ""
           }`}
         >
           <h2 className="mb-3 text-[28px] font-bold max-md:text-[23px]">Messages</h2>
-          <input
-            className={chatSearch}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search chats"
-          />
           <input
             className={chatSearch}
             value={newChatSearch}
@@ -400,7 +390,7 @@ function Messages() {
             </button>
           ))}
 
-          {visibleConversations.map((conversation) => (
+          {conversations.map((conversation) => (
             <button
               key={conversation.user._id}
               className={`${chatRowBase} ${
@@ -433,7 +423,7 @@ function Messages() {
           ))}
         </div>
 
-        {/* Right: khuli chat (mobile par chhupi rehti hai jab tak chat na khule) */}
+        {/* Right: open chat (stays hidden on mobile until a chat is opened) */}
         <div
           className={`relative flex min-h-screen min-w-0 flex-1 flex-col after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-gradient-to-b after:from-transparent after:via-[#e7e0f7] after:to-transparent dark:after:via-[#2e2850] max-md:h-[calc(100dvh-118px)] max-md:min-h-0 max-md:after:hidden ${
             mobileChatOpen ? "" : "max-md:hidden"
@@ -532,7 +522,7 @@ function Messages() {
                       </div>
                     )}
 
-                    {/* Hover par (mobile par hamesha) React/Delete buttons */}
+                    {/* React/Delete buttons on hover (always visible on mobile) */}
                     {!message.isDeleted && (
                       <div className="mt-1 flex gap-2.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100 max-md:opacity-100">
                         <button

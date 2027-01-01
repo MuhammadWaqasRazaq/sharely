@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 
-// Caption ko 2 lines tak clamp karta hai. Agar caption lamba ho to
-// "more" button dikhta hai jo poori caption khol deta hai.
+// Clamps the caption to 2 lines. If the caption is long,
+// a "more" button appears which expands the full caption.
 function Caption({ username, caption, className = "" }) {
   const [expanded, setExpanded] = useState(false);
   const [overflowing, setOverflowing] = useState(false);
   const textRef = useRef(null);
 
-  // Naya caption aaye to dobara clamp ki hui halat par wapas aa jao.
+  // When a new caption arrives, return to the clamped state again.
   useEffect(() => {
     setExpanded(false);
   }, [caption]);
 
-  // Check karo ke clamped caption available jagah se lambi hai ya nahi.
+  // Check whether the clamped caption is longer than the available space.
   useEffect(() => {
     const element = textRef.current;
     if (!element) {

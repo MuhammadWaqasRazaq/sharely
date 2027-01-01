@@ -2,8 +2,8 @@ import { Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import SplashScreen from "./SplashScreen";
 
-// Yeh component Admin Dashboard ki hifazat karta hai.
-// Sirf woh user andar ja sakta hai jiska role admin ho.
+// This component protects the Admin Dashboard.
+// Only a user whose role is admin can enter.
 function AdminRoute({ children }) {
   const { user, loading } = useAuth();
 

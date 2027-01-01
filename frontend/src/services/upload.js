@@ -1,11 +1,11 @@
-// Photo aur video upload ka helper: file backend ko bhejta hai, URL wapis lata hai.
-// Backend faisla karta hai file Cloudinary par jayegi ya local folder mein,
-// frontend ko sirf URL aur publicId milta hai. publicId post/story ke saath
-// save hota hai taake delete par Cloudinary se bhi file hat jaye.
+// Photo and video upload helper: sends the file to the backend and returns the URL.
+// The backend decides whether the file goes to Cloudinary or a local folder;
+// the frontend only gets the URL and publicId. publicId is saved with the
+// post/story so that on delete the file is also removed from Cloudinary.
 
 import api from "./api";
 
-// Aik photo upload karke { url, publicId } deta hai.
+// Uploads a single photo and returns { url, publicId }.
 export async function uploadImageWithId(file) {
   const formData = new FormData();
   formData.append("image", file);
@@ -15,14 +15,14 @@ export async function uploadImageWithId(file) {
   return { url: response.data.url, publicId: response.data.publicId || "" };
 }
 
-// Sirf URL chahiye ho to yeh wala, puranay pages isi ko istemal karte hain.
+// Use this one if you only need the URL; older pages use this.
 export async function uploadImage(file) {
   const result = await uploadImageWithId(file);
   return result.url;
 }
 
-// Reel ki video upload karta hai. onProgress(percent) se upload ki
-// progress dikhai ja sakti hai, video bari hoti hai is liye zaroori hai.
+// Uploads the reel video. onProgress(percent) can be used to show upload
+// progress; it's necessary because videos are large.
 export async function uploadVideo(file, onProgress) {
   const formData = new FormData();
   formData.append("video", file);

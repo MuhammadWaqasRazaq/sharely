@@ -1,7 +1,7 @@
 import LogoMark from "./Logo";
 
-// App start/refresh par auth check chalte waqt dikhne wali splash screen.
-// Beech mein Sharely logo aur neeche gradient dots hain.
+// Splash screen shown while checking auth on app start/refresh.
+// Sharely logo in the center and gradient dots below.
 const dotColors = ["#7C3AED", "#A855F7", "#C738C9", "#F472B6", "#FF5A7A"];
 
 function SplashScreen() {

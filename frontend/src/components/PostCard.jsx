@@ -5,11 +5,11 @@ import { useAuth } from "../context/AuthContext";
 import { useRealtime } from "../context/RealtimeContext";
 import Caption from "./Caption";
 
-// PostCard aik post ka poora card hai: header, photo, like/comment/share/save, caption.
-// Double-click like, post detail modal, share menu aur options menu bhi isi mein hain.
-// Home aur Profile dono jagah yahi component use hota hai.
+// PostCard is the full card for a post: header, photo, like/comment/share/save, caption.
+// Double-click like, post detail modal, share menu and options menu are all inside it.
+// This same component is used on both Home and Profile.
 
-// Chhoti chhoti repeated styles, taake neeche JSX saaf aur parhne mein asaan rahe.
+// Small repeated styles so the JSX below stays clean and easy to read.
 const actionButton =
   "flex items-center gap-[7px] text-sm font-bold text-ink dark:text-night-text max-[520px]:gap-1.5 max-[520px]:text-[13px]";
 const actionIcon = "h-6 w-6 max-[520px]:h-[21px] max-[520px]:w-[21px]";
@@ -41,7 +41,7 @@ function PostCard({ post, onDelete }) {
   const isMyPost = String(post.user?._id) === String(user?._id);
   const isSample = String(post._id).startsWith("sample");
 
-  // Like lagana/hatana. Double-click par sirf like lagta hai, hat-ta nahi.
+  // Add/remove a like. Double-click only adds a like, never removes it.
   async function handleLike(onlyLike) {
     if (onlyLike && liked) return;
     const newLiked = onlyLike ? true : !liked;
@@ -51,43 +51,43 @@ function PostCard({ post, onDelete }) {
       try {
         await api.post("/posts/" + post._id + "/like");
       } catch (error) {
-        // Backend band ho to UI phir bhi chalta rahega.
+        // Even if the backend is down, the UI keeps working.
       }
     }
   }
 
-  // Photo par double-click: bara dil animation + like.
+  // Double-click on the photo: big heart animation + like.
   function handleDoubleClick() {
     setHeartBurst(true);
     setTimeout(() => setHeartBurst(false), 800);
     handleLike(true);
   }
 
-  // Save button: post saved list mein dalta ya nikalta hai.
+  // Save button: adds or removes the post from the saved list.
   async function handleSave() {
     setSaved(!saved);
     if (!isSample) {
       try {
         await api.post("/posts/" + post._id + "/save");
       } catch (error) {
-        // Sample data par sirf UI badalta hai.
+        // On sample data only the UI changes.
       }
     }
   }
 
-  // Share count backend mein barhata hai, dono share tareeqon par chalta hai.
+  // Increments the share count in the backend; works for both share methods.
   async function countShare() {
     setShareCount(shareCount + 1);
     if (!isSample) {
       try {
         await api.post("/posts/" + post._id + "/share");
       } catch (error) {
-        // Khamoshi theek hai, share screen par ho chuka hai.
+        // Silence is fine, the share already happened on screen.
       }
     }
   }
 
-  // Share menu se link copy karna.
+  // Copy the link from the share menu.
   async function copyPostLink() {
     const link = window.location.origin + "/profile/" + post.user?.username;
     try {
@@ -100,7 +100,7 @@ function PostCard({ post, onDelete }) {
     setShowShareMenu(false);
   }
 
-  // Share ke liye dost search karna.
+  // Search friends to share with.
   async function searchShareUsers(value) {
     setShareSearch(value);
     if (!value.trim()) {
@@ -115,7 +115,7 @@ function PostCard({ post, onDelete }) {
     }
   }
 
-  // Post dost ko message mein bhejna (photo ke saath).
+  // Send the post to a friend as a message (with the photo).
   async function sendPostToUser(person) {
     try {
       await api.post("/messages/" + person._id, {
@@ -130,7 +130,7 @@ function PostCard({ post, onDelete }) {
     setShowShareMenu(false);
   }
 
-  // Options menu: report karna, admin dashboard mein jati hai.
+  // Options menu: report, goes to the admin dashboard.
   async function handleReport() {
     setShowOptions(false);
     if (!isSample) {
@@ -141,40 +141,40 @@ function PostCard({ post, onDelete }) {
           reason: "User ne post report ki",
         });
       } catch (error) {
-        // Demo par bhi toast aa jata hai.
+        // A toast appears in the demo as well.
       }
     }
     showToast("Report bhej di, admin dekh lega");
   }
 
-  // Options menu: post walay ko unfollow karna.
+  // Options menu: unfollow the post's author.
   async function handleUnfollow() {
     setShowOptions(false);
     if (!isSample) {
       try {
         await api.post("/users/" + post.user._id + "/unfollow");
       } catch (error) {
-        // Khamoshi theek hai.
+        // Silence is fine.
       }
     }
     showToast(post.user?.username + " ko unfollow kar diya");
   }
 
-  // Options menu: apni post delete karna.
+  // Options menu: delete your own post.
   async function handleDeletePost() {
     setShowOptions(false);
     if (!isSample) {
       try {
         await api.delete("/posts/" + post._id);
       } catch (error) {
-        // Khamoshi theek hai.
+        // Silence is fine.
       }
     }
     showToast("Post delete ho gayi");
     if (onDelete) onDelete(post._id);
   }
 
-  // Detail modal kholta hai aur feed summary se poore comments alag se mangwata hai.
+  // Opens the detail modal and fetches the full comments separately from the feed summary.
   async function openDetail() {
     setShowDetail(true);
     if (detailsLoaded || isSample) return;
@@ -193,8 +193,8 @@ function PostCard({ post, onDelete }) {
     }
   }
 
-  // Comment bhejna: likha hua comment list mein foran dikhta hai,
-  // backend par bhi save ho jata hai agar asli post hai.
+  // Posting a comment: the written comment appears immediately in the list,
+  // and is also saved to the backend if it's a real post.
   async function handleComment(event) {
     event.preventDefault();
     if (!commentText.trim()) return;
@@ -213,12 +213,12 @@ function PostCard({ post, onDelete }) {
         setComments(response.data.post.comments || []);
         setCommentCount(response.data.post.comments?.length ?? commentCount + 1);
       } catch (error) {
-        // Sample data par comment sirf screen par rehta hai.
+        // On sample data the comment only stays on screen.
       }
     }
   }
 
-  // Comment par like lagana ya hatana.
+  // Like or unlike a comment.
   async function handleCommentLike(comment) {
     const alreadyLiked = comment.likes?.some((id) => String(id) === String(user?._id));
     setComments((old) =>
@@ -237,12 +237,12 @@ function PostCard({ post, onDelete }) {
       try {
         await api.post("/posts/" + post._id + "/comments/" + comment._id + "/like");
       } catch (error) {
-        // Khamoshi theek hai.
+        // Silence is fine.
       }
     }
   }
 
-  // Comments ki list, card mein bhi aur detail modal mein bhi yahi use hoti hai.
+  // The comments list is used both in the card and in the detail modal.
   function commentsList() {
     return (
       <div className="mt-3.5 border-t border-[#f0ebfa] pt-3 dark:border-night-line">
@@ -409,7 +409,7 @@ function PostCard({ post, onDelete }) {
 
       {showComments && commentsList()}
 
-      {/* Post detail modal: bar i photo left, comments right (mobile par upar-neeche) */}
+      {/* Post detail modal: photo on the left, comments on the right (stacked on mobile) */}
       {showDetail && (
         <div
           className="fixed inset-0 z-[140] flex items-center justify-center bg-[rgba(12,6,28,0.72)] p-7 max-md:p-3"

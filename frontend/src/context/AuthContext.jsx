@@ -1,16 +1,16 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import api from "../services/api";
 
-// Context ka kaam hai: logged in user ko poori app mein har page par available rakhna,
-// taake har page ko alag se user dhoondna na paray.
+// The context's job is to make the logged-in user available on every page in the app,
+// so each page doesn't have to look up the user separately.
 const AuthContext = createContext(null);
 
-// Yeh component poori app ko lapaitta hai aur user ki (state) sambhalta hai.
+// This component wraps the whole app and manages the user's (state).
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Page pehli dafa khulne par backend se poochta hai: kya main pehle se login hoon?
+  // When the page first opens, ask the backend: am I already logged in?
   useEffect(() => {
     async function checkLogin() {
       try {
@@ -25,30 +25,30 @@ export function AuthProvider({ children }) {
     checkLogin();
   }, []);
 
-  // Signup ka function: backend ko data bhejta hai aur user ko login halat mein rakh deta hai.
+  // Signup function: sends data to the backend and keeps the user in a logged-in state.
   async function signup(formData) {
     const response = await api.post("/auth/register", formData);
     setUser(response.data.user);
     return response.data;
   }
 
-  // Login ka function: email/password backend ko bhejta hai.
+  // Login function: sends email/password to the backend.
   async function login(formData) {
     const response = await api.post("/auth/login", formData);
     setUser(response.data.user);
     return response.data;
   }
 
-  // Reset password ka function: email walay link ka token aur naya password
-  // backend ko bhejta hai. Backend password badal kar login bhi kar deta hai,
-  // is liye jawab wala user yahan bhi set kar dete hain.
+  // Reset password function: sends the token from the email link and the new
+  // password to the backend. The backend changes the password and logs you in,
+  // so we also set the returned user here.
   async function resetPassword(token, password) {
     const response = await api.put("/auth/reset-password/" + token, { password });
     setUser(response.data.user);
     return response.data;
   }
 
-  // Logout ka function: backend cookie khatam karta hai, yahan user khaali kar dete hain.
+  // Logout function: the backend clears the cookie, here we clear the user.
   async function logout() {
     await api.post("/auth/logout");
     setUser(null);
@@ -61,7 +61,7 @@ export function AuthProvider({ children }) {
   );
 }
 
-// Yeh chota sa function har page mein user lene ko asaan banata hai: const { user } = useAuth();
+// This small function makes getting the user easy on every page: const { user } = useAuth();
 export function useAuth() {
   return useContext(AuthContext);
 }

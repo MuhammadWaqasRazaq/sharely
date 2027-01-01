@@ -3,10 +3,10 @@ import api from "../services/api";
 import { getSocket } from "../services/socket";
 import { useAuth } from "../context/AuthContext";
 
-// StoryViewer: story par click karne se khulne wali poori screen.
-// Upar progress bars chalti hain, har story 5 second baad khud agli par
-// chali jati hai, side par click se aagay/peeche, neechay like aur reply.
-// Reply seedha us user ki chat mein message ban kar jata hai.
+// StoryViewer: the full-screen view opened by clicking a story.
+// Progress bars run at the top, each story automatically moves to the next
+// after 5 seconds, clicking the sides goes forward/back, like and reply at the bottom.
+// A reply becomes a message directly in that user's chat.
 function timeAgo(dateValue) {
   if (!dateValue) return "";
   const seconds = Math.max(0, Math.floor((Date.now() - new Date(dateValue).getTime()) / 1000));
@@ -38,7 +38,7 @@ function StoryViewer({ groups, startGroupIndex, onClose, onSeen, onDeleted }) {
       .filter((id) => id !== String(group?.user?._id))
   ).size;
 
-  // Agli story par jao, group khatam ho to agla user, sab khatam to band.
+  // Go to the next story; if the group ends, next user; if all end, close.
   function nextStory() {
     if (storyIndex < group.stories.length - 1) {
       setStoryIndex(storyIndex + 1);
@@ -50,7 +50,7 @@ function StoryViewer({ groups, startGroupIndex, onClose, onSeen, onDeleted }) {
     }
   }
 
-  // Pichli story par wapis jao.
+  // Go back to the previous story.
   function prevStory() {
     if (storyIndex > 0) {
       setStoryIndex(storyIndex - 1);
@@ -61,14 +61,14 @@ function StoryViewer({ groups, startGroupIndex, onClose, onSeen, onDeleted }) {
     }
   }
 
-  // Har story khulne par: seen mark karo aur progress reset karo.
+  // On each story open: mark it seen and reset the progress.
   useEffect(() => {
     if (!story) return;
     setProgress(0);
     setPaused(false);
     setSentNote("");
 
-    // Seen backend ko batao (REST) aur socket se bhi, taake ring gray ho jaye.
+    // Report the view to the backend (REST) and also via socket, so the ring turns gray.
     if (!isMine && !String(story._id).startsWith("sample")) {
       api.post("/stories/" + story._id + "/view").catch(() => {});
       getSocket()?.emit("storyViewed", story._id);
@@ -77,7 +77,7 @@ function StoryViewer({ groups, startGroupIndex, onClose, onSeen, onDeleted }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupIndex, storyIndex]);
 
-  // Progress bar: 5 second mein poori hoti hai; paused ho to ruk jati hai.
+  // Progress bar: completes in 5 seconds; stops when paused.
   useEffect(() => {
     if (!story || paused) return;
     const id = setInterval(() => {
@@ -86,7 +86,7 @@ function StoryViewer({ groups, startGroupIndex, onClose, onSeen, onDeleted }) {
     return () => clearInterval(id);
   }, [story, paused, groupIndex, storyIndex]);
 
-  // Progress poori hone par agli story.
+  // Next story when the progress completes.
   useEffect(() => {
     if (progress >= 1 && story) nextStory();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -111,7 +111,7 @@ function StoryViewer({ groups, startGroupIndex, onClose, onSeen, onDeleted }) {
     setPaused(true);
   }
 
-  // Story like/unlike, dil wala button.
+  // Story like/unlike, the heart button.
   async function handleLike() {
     const alreadyLiked = likedIds[story._id];
     setLikedIds({ ...likedIds, [story._id]: !alreadyLiked });
@@ -119,12 +119,12 @@ function StoryViewer({ groups, startGroupIndex, onClose, onSeen, onDeleted }) {
       try {
         await api.post("/stories/" + story._id + "/like");
       } catch (error) {
-        // Backend band ho to sirf dil ka rang badalta hai.
+        // If the backend is down, only the heart color changes.
       }
     }
   }
 
-  // Reply bhejna: backend isay message bana kar story walay ki chat mein dalta hai.
+  // Send a reply: the backend turns it into a message in the story owner's chat.
   async function handleReply(event) {
     event.preventDefault();
     if (!replyText.trim()) return;
@@ -140,7 +140,7 @@ function StoryViewer({ groups, startGroupIndex, onClose, onSeen, onDeleted }) {
     }
   }
 
-  // Apni story delete karna.
+  // Delete your own story.
   async function handleDelete() {
     const isSample = String(story._id).startsWith("sample");
     if (!isSample) {
@@ -170,7 +170,7 @@ function StoryViewer({ groups, startGroupIndex, onClose, onSeen, onDeleted }) {
 
   if (!group || !story) return null;
 
-  // Choti screens par viewer poori screen le leta hai.
+  // On small screens the viewer takes the full screen.
   const pillButton = "rounded-full bg-black/35 px-3 py-1.5 font-extrabold text-white";
 
   return (
@@ -190,7 +190,7 @@ function StoryViewer({ groups, startGroupIndex, onClose, onSeen, onDeleted }) {
           draggable={false}
         />
 
-        {/* Upar wali progress bars, har story ke liye aik */}
+        {/* Top progress bars, one for each story */}
         <div className="absolute left-3.5 right-3.5 top-3.5 z-[3] flex gap-1.5">
           {group.stories.map((item, index) => (
             <div key={item._id} className="h-[3.5px] flex-1 overflow-hidden rounded-full bg-white/35">
@@ -226,7 +226,7 @@ function StoryViewer({ groups, startGroupIndex, onClose, onSeen, onDeleted }) {
           </div>
         </div>
 
-        {/* Side walay khaali hisay par click = peeche / aagay */}
+        {/* Click on the empty side areas = back / forward */}
         <button className="absolute inset-y-0 left-0 z-[2] w-[32%]" onClick={prevStory} aria-label="Previous story" />
         <button className="absolute inset-y-0 right-0 z-[2] w-[32%]" onClick={nextStory} aria-label="Next story" />
 

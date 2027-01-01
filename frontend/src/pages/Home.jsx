@@ -8,8 +8,8 @@ import StoriesBar from "../components/StoriesBar";
 
 const PAGE_SIZE = 10;
 
-// Home page: left sidebar, beech mein stories aur feed, right par suggested users.
-// Feed backend se page-by-page aati hai; backend khaali ho to sample posts dikhte hain.
+// Home page: left sidebar, stories and feed in the middle, suggested users on the right.
+// The feed loads page by page from the backend; if the backend is empty, sample posts are shown.
 function Home() {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -19,7 +19,7 @@ function Home() {
   const [loadMoreError, setLoadMoreError] = useState(false);
   const loadMoreRef = useRef(null);
 
-  // Page khulne par feed ka pehla page mangta hai.
+  // Fetches the first page of the feed when the page opens.
   useEffect(() => {
     async function loadFeed() {
       try {
@@ -43,7 +43,7 @@ function Home() {
     loadFeed();
   }, []);
 
-  // Agla page (cursor ke baad wale posts) load karta hai.
+  // Loads the next page (posts after the cursor).
   async function loadMore() {
     if (loadingMore || !hasMore || !nextCursor) return;
     setLoadingMore(true);
@@ -66,7 +66,7 @@ function Home() {
     }
   }
 
-  // Page ke neeche sentinel dikhte hi agla page khud load ho jata hai.
+  // The next page loads automatically as soon as the sentinel at the bottom of the page is visible.
   useEffect(() => {
     const target = loadMoreRef.current;
     if (!target || !hasMore || loadingMore || loadMoreError) return;

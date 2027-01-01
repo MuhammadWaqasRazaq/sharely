@@ -3,13 +3,13 @@ import { useAuth } from "./AuthContext";
 import { connectSocket, disconnectSocket } from "../services/socket";
 import api from "../services/api";
 
-// Realtime context poori app ko live cheezain deta hai:
-// kaun online hai, kitne unread messages/notifications hain (sidebar badges),
-// aur neechay aanay wala toast jab koi like/comment/follow kare.
-// Socket sirf login honay par judta hai, logout par band ho jata hai.
+// The realtime context gives the whole app live things:
+// who is online, how many unread messages/notifications there are (sidebar badges),
+// and the toast that appears at the bottom when someone likes/comments/follows.
+// The socket connects only on login and closes on logout.
 const RealtimeContext = createContext(null);
 
-// Yeh component App mein AuthProvider ke andar lagta hai.
+// This component is placed inside AuthProvider in App.
 export function RealtimeProvider({ children }) {
   const { user } = useAuth();
   const [onlineUsers, setOnlineUsers] = useState([]);
@@ -18,31 +18,31 @@ export function RealtimeProvider({ children }) {
   const [toast, setToast] = useState(null);
   const toastTimer = useRef(null);
 
-  // Chota sa toast dikhata hai, 4 second baad khud gayab ho jata hai.
+  // Shows a small toast that disappears by itself after 4 seconds.
   function showToast(text) {
     setToast(text);
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(null), 4000);
   }
 
-  // Shuru mein purane unread counts REST se le lo, phir socket live rakhega.
+  // At first, fetch the existing unread counts via REST; then the socket keeps them live.
   async function loadUnreadCounts() {
     try {
       const chats = await api.get("/messages/conversations");
       const total = chats.data.conversations.reduce((sum, chat) => sum + chat.unread, 0);
       setUnreadMessages(total);
     } catch (error) {
-      // Backend band ho to badge zero hi rahega, koi masla nahi.
+      // If the backend is down, the badge will just stay at zero; no problem.
     }
     try {
       const notes = await api.get("/notifications");
       setUnreadNotifications(notes.data.unread || 0);
     } catch (error) {
-      // Wahi baat, khamoshi theek hai.
+      // Same here, staying silent is fine.
     }
   }
 
-  // Login/logout par socket jodo ya band karo aur live events suno.
+  // On login/logout, connect or close the socket and listen for live events.
   useEffect(() => {
     if (!user) {
       disconnectSocket();
@@ -55,7 +55,7 @@ export function RealtimeProvider({ children }) {
     loadUnreadCounts();
     const socket = connectSocket();
 
-    // Backend connect hotay hi online list bhejta hai.
+    // As soon as the backend connects, it sends the online list.
     socket.on("onlineUsers", (ids) => setOnlineUsers(ids));
     socket.on("userOnline", (id) =>
       setOnlineUsers((old) => (old.includes(id) ? old : [...old, id]))
@@ -64,8 +64,8 @@ export function RealtimeProvider({ children }) {
       setOnlineUsers((old) => old.filter((onlineId) => onlineId !== id))
     );
 
-    // Naya message aaya: agar Messages page par nahi ho to badge barhao.
-    // Messages page khud bhi yahi event sun kar chat update karta hai.
+    // New message arrived: if not on the Messages page, increment the badge.
+    // The Messages page itself also listens to this event to update the chat.
     socket.on("newMessage", () => {
       if (!window.location.pathname.startsWith("/messages")) {
         setUnreadMessages((count) => count + 1);
@@ -73,14 +73,14 @@ export function RealtimeProvider({ children }) {
       }
     });
 
-    // Like/comment/follow ki live khabar: badge + toast.
+    // Live update for like/comment/follow: badge + toast.
     socket.on("newNotification", (notification) => {
       setUnreadNotifications((count) => count + 1);
       const name = notification.fromUser?.username || "Kisi";
       showToast(name + " " + (notification.text || "ne kuch kiya"));
     });
 
-    // Saaf safai: user badlay ya logout ho to purane listeners hata do.
+    // Cleanup: remove old listeners when the user changes or logs out.
     return () => {
       socket.off("onlineUsers");
       socket.off("userOnline");
@@ -107,7 +107,7 @@ export function RealtimeProvider({ children }) {
   );
 }
 
-// Har page mein live cheezain lene ka asaan tareeqa: const { onlineUsers } = useRealtime();
+// Easy way to get live things on any page: const { onlineUsers } = useRealtime();
 export function useRealtime() {
   return useContext(RealtimeContext);
 }

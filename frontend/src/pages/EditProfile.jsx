@@ -6,7 +6,7 @@ import { uploadImage } from "../services/upload";
 import { useAuth } from "../context/AuthContext";
 import { btnGradient, btnPillLight, fieldClass, pageColumn } from "../ui";
 
-// Edit Profile page: naam, bio, website, photo aur private account ki setting.
+// Edit Profile page: name, bio, website, photo, and private account setting.
 const labelClass = "mb-[7px] mt-3.5 text-[13px] font-bold";
 
 function EditProfile() {
@@ -20,7 +20,7 @@ function EditProfile() {
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
 
-  // Save button: saari tabdeelian backend ko bhejta hai.
+  // Save button: sends all changes to the backend.
   async function handleSave(event) {
     event.preventDefault();
     setSaving(true);

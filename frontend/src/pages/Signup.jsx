@@ -13,7 +13,7 @@ const USERNAME_PATTERN = /^[a-z0-9._]+$/;
 const USERNAME_MIN = 3;
 const USERNAME_MAX = 15;
 
-// Signup page: naya account banane ka form, design login page jaisa hi hai.
+// Signup page: form for creating a new account; the design is the same as the login page.
 function Signup() {
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
@@ -25,7 +25,7 @@ function Signup() {
   const { signup } = useAuth();
   const navigate = useNavigate();
 
-  // Form submit: account banta hi home page khul jata hai.
+  // Form submit: once the account is created, the home page opens.
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
