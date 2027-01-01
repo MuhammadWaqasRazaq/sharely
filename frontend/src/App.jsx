@@ -1,8 +1,9 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { AuthProvider } from "./context/AuthContext";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 import { RealtimeProvider } from "./context/RealtimeContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AdminRoute from "./components/AdminRoute";
+import SplashScreen from "./components/SplashScreen";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import ForgotPassword from "./pages/ForgotPassword";
@@ -18,15 +19,18 @@ import Messages from "./pages/Messages";
 import AdminDashboard from "./pages/AdminDashboard";
 import Settings from "./pages/Settings";
 
-// App ka kaam sirf pages ke (routes) batana hai.
-// Login/Signup opened hain, baaki sab pages sirf login user dekh sakta hai,
-// aur /admin sirf admin role wala user.
-function App() {
+// AppRoutes: jab tak auth check chal raha hai (page load/refresh par),
+// "Loading..." text ke bajaye branded splash screen dikhati hai.
+function AppRoutes() {
+  const { loading } = useAuth();
+
+  if (loading) {
+    return <SplashScreen />;
+  }
+
   return (
-    <AuthProvider>
-      <RealtimeProvider>
-        <BrowserRouter>
-          <Routes>
+    <BrowserRouter>
+      <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -42,8 +46,19 @@ function App() {
             <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
             <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
             <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
-          </Routes>
-        </BrowserRouter>
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+// App ka kaam sirf pages ke (routes) batana hai.
+// Login/Signup opened hain, baaki sab pages sirf login user dekh sakta hai,
+// aur /admin sirf admin role wala user.
+function App() {
+  return (
+    <AuthProvider>
+      <RealtimeProvider>
+        <AppRoutes />
       </RealtimeProvider>
     </AuthProvider>
   );

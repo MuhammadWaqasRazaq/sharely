@@ -167,7 +167,7 @@ function Profile() {
     return (
       <AppLayout>
         <main className={pageColumn}>
-          <p className="p-10 text-center max-md:p-7">Profile load ho rahi hai...</p>
+          <p className="p-10 text-center max-md:p-7">Profile is loading...</p>
         </main>
       </AppLayout>
     );
